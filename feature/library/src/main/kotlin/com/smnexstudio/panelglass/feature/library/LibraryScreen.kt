@@ -226,8 +226,7 @@ internal fun SiteCard(site: Site, onOpen: () -> Unit, onFavorite: () -> Unit, on
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
-            if (site.lastTitle != null) {
-                val title = site.lastTitle!!
+            site.lastTitle?.let { title ->
                 Text(
                     site.lastReadAt?.let { stringResource(UiR.string.site_last_read, title, relativeTime(it)) } ?: title,
                     fontFamily = Jakarta,

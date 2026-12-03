@@ -102,6 +102,29 @@ class LibraryViewModelTest {
         assertNull(all.getValue("Default model").model)
     }
 
+    @Test fun modelPickedUnderDefaultEngineBindsTheEngine() = runBlocking<Unit> {
+        settings.setEngine(EngineId.GEMINI)
+        settings.setModel(EngineId.GEMINI, "g-flash")
+        val vm = vm()
+        withTimeout(5_000) { vm.settings.first { it.engineId == EngineId.GEMINI && it.modelFor(EngineId.GEMINI) == "g-flash" } }
+        vm.add("Picked", "https://p.example.org/", engineId = null, model = "g-pro").join()
+        vm.add("Default", "https://d.example.org/", engineId = null, model = "g-flash").join()
+        val all = sites.sites.first().associateBy { it.name }
+        assertEquals(EngineId.GEMINI, all.getValue("Picked").engineId)
+        assertEquals("g-pro", all.getValue("Picked").model)
+        assertNull(all.getValue("Default").engineId)
+        assertNull(all.getValue("Default").model)
+
+        vm.saveFromSheet(all.getValue("Default").copy(model = "g-pro")).join()
+        val saved = sites.sites.first().single { it.name == "Default" }
+        assertEquals(EngineId.GEMINI, saved.engineId)
+        assertEquals("g-pro", saved.model)
+        vm.saveFromSheet(saved.copy(engineId = null, model = "g-flash")).join()
+        val back = sites.sites.first().single { it.name == "Default" }
+        assertNull(back.engineId)
+        assertNull(back.model)
+    }
+
     /** The Gemini list is never an empty list that hides a failure: the error is kept (a lost connection, no key). */
     @Test fun geminiModelListFailureIsReported() = runBlocking<Unit> {
         val vm = vm()

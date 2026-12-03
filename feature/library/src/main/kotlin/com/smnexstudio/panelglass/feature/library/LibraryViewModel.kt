@@ -97,14 +97,15 @@ class LibraryViewModel @Inject constructor(
     /**
      * [site] with [engineId] and [model] stored the way the reader resolves them: a model equal to the engine's
      * Settings model, or an engine equal to Settings' without a model of its own, is "no override" (null), so the site
-     * keeps following later Settings changes. A model only counts together with its engine.
+     * keeps following later Settings changes. A model of its own binds the engine, even the one Settings has.
      */
     private fun withEngine(site: Site, engineId: EngineId?, model: String?): Site {
         val s = settings.value
+        val eff = engineId ?: s.engineId
         var m = model?.trim()?.takeIf { it.isNotEmpty() }
-        if (engineId == null || !engineId.hasModel) m = null
-        if (engineId != null && m == s.modelFor(engineId)) m = null
-        val e = if (engineId == s.engineId && m == null) null else engineId
+        if (!eff.hasModel || m == s.modelFor(eff)) m = null
+        // A model only counts together with its engine: one picked under "Default" binds the engine too.
+        val e = if (m == null && eff == s.engineId) null else eff.takeIf { engineId != null || m != null }
         return site.copy(engineId = e, model = m)
     }
 
