@@ -1,6 +1,7 @@
 package com.smnexstudio.panelglass.feature.browser
 
 import com.smnexstudio.panelglass.core.model.Site
+import com.smnexstudio.panelglass.core.model.WebUrl
 import org.json.JSONObject
 import org.json.JSONTokener
 
@@ -88,4 +89,11 @@ internal class RestorePlan(
         }
         return if (anchorKey == null && fraction == null) RestoreStep.GiveUp else RestoreStep.Wait
     }
+}
+
+/** Whether two addresses are the same page: https-normalised, a trailing '/' ignored. False when either is missing. */
+internal fun sameAddress(a: String?, b: String?): Boolean {
+    if (a == null || b == null) return false
+    val x = (WebUrl.https(a) ?: a).trimEnd('/')
+    return x == (WebUrl.https(b) ?: b).trimEnd('/')
 }

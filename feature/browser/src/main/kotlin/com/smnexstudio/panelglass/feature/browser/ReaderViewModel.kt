@@ -888,6 +888,10 @@ class ReaderViewModel @Inject constructor(
     private var lastWriteAt = Long.MIN_VALUE / 2
     /** The page whose load finished last; the title and position saved belong to it. Null while a page loads. */
     private var finishedUrl: String? = null
+    /** The page whose spot is already saved or known this session: a repeated finish for it must not reset the position. */
+    private var knownUrl: String? = null
+    /** The page a restore is running on. */
+    private var restoreUrl: String? = null
 
     /** The first finished page has been looked at for a restore (done, not needed, or not wanted). */
     private var restoreHandled = false
@@ -929,13 +933,16 @@ class ReaderViewModel @Inject constructor(
         val id = ProgressTarget.siteIdToSave(pinnedSiteId, _ui.value.site, url) ?: return
         val spot = parseReadingSpot(evalInPage("window.__mt ? __mt.readingSpot() : null")) ?: return
         if (finishedUrl != url) return
+        knownUrl = url
         queueProgress(id, ReadingSpot(url, _ui.value.title, System.currentTimeMillis(), spot.anchorKey, spot.anchorOffset, spot.fraction))
     }
 
     /** A page just finished (not restored): its address and title become the "continue" point, at the top. */
     private suspend fun saveVisit(url: String, title: String) {
+        if (sameAddress(knownUrl, url)) return
         val site = withContext(Dispatchers.IO) { siteFor(url) }
         val id = ProgressTarget.siteIdToSave(pinnedSiteId, site, url) ?: return
+        knownUrl = url
         queueProgress(id, ReadingSpot(url, title, System.currentTimeMillis(), null, null, 0f))
     }
 
@@ -951,12 +958,8 @@ class ReaderViewModel @Inject constructor(
         val (id, spot) = pendingSpot ?: return
         pendingSpot = null
         lastWriteAt = SystemClock.elapsedRealtime()
-        scope.launch(Dispatchers.IO) { runCatching { sites.saveProgress(id, spot) } }
-    }
-
-    private fun sameAddress(a: String?, b: String): Boolean {
-        val x = a?.let { WebUrl.https(it) }?.trimEnd('/') ?: return false
-        return x == (WebUrl.https(b) ?: b).trimEnd('/')
+        // NonCancellable: leaving the reader cancels viewModelScope in the same frame; the write must still happen.
+        scope.launch(Dispatchers.IO + NonCancellable) { runCatching { sites.saveProgress(id, spot) } }
     }
 
     /**
@@ -1195,6 +1198,8 @@ class ReaderViewModel @Inject constructor(
 
     override fun onPageStarted(url: String) {
         finishedUrl = null
+        // The page went somewhere else by itself (redirect, script): the restore is for a page that is gone.
+        if (restoreJob?.isActive == true && !sameAddress(restoreUrl, url)) restoreJob?.cancel()
         clearScreenPatches()
         pageText.onPageStarted()
         _ui.update { it.copy(url = url, stripDismissed = false, canGoBack = web?.canGoBack() == true, progress = minOf(it.progress, 10)) }
@@ -1223,7 +1228,8 @@ class ReaderViewModel @Inject constructor(
             restoreJob = viewModelScope.launch {
                 try {
                     // A page with nothing to restore is just a visit: its address and title are saved.
-                    if (!tryRestore(url)) saveVisit(url, title.orEmpty())
+                    restoreUrl = url
+                    if (tryRestore(url)) knownUrl = url else saveVisit(url, title.orEmpty())
                 } finally { releaseAutoStart() }
             }
         } else if (!restoring) {

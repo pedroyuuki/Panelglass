@@ -71,4 +71,10 @@ class ReadingRestoreTest {
         assertEquals(840f, parseAnchorY("\"{\\\"y\\\":840}\"")!!, 0f)
         assertNull(parseAnchorY("\"{\\\"y\\\":null}\""))
     }
+
+    @Test fun sameAddressIgnoresSchemeAndTrailingSlash() {
+        assertTrue(sameAddress("http://x.com/c/1/", "https://x.com/c/1"))
+        assertTrue(!sameAddress("https://x.com/c/1", "https://x.com/c/2"))
+        assertTrue(!sameAddress(null, "https://x.com/c/1"))
+    }
 }
