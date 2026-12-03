@@ -19,8 +19,9 @@
     <string name="cd_dismiss">閉じる</string>
     <string name="cd_remove">削除</string>
     <string name="cd_logo">Panelglass のロゴ</string>
-    <string name="cd_pin">ピン留め</string>
-    <string name="cd_unpin">ピン留めを解除</string>
+    <string name="cd_favorite">お気に入りに追加</string>
+    <string name="cd_unfavorite">お気に入りから削除</string>
+    <string name="cd_site_settings">設定</string>
 
     <string name="nav_sites">サイト</string>
     <string name="nav_history">履歴</string>
@@ -53,9 +54,14 @@
     <string name="site_url">URL</string>
     <string name="site_name">名前</string>
     <string name="site_name_optional">名前（任意）</string>
-    <string name="site_read_in">読む言語</string>
-    <string name="site_read">読む</string>
-    <string name="site_pin_to_top">上部にピン留め</string>
+    <string name="site_favorite">お気に入り</string>
+    <string name="site_engine">エンジン</string>
+    <string name="site_model">モデル</string>
+    <string name="site_default_value">デフォルト（%1$s）</string>
+    <string name="site_engine_needs_key">設定でキーを登録してください</string>
+    <string name="site_settings">サイト設定</string>
+    <string name="site_restart">最初から読み直す</string>
+    <string name="site_last_read">%1$s · %2$s</string>
 
     <string name="history_title">履歴</string>
     <string name="history_empty">読んだページがここに表示されます。</string>

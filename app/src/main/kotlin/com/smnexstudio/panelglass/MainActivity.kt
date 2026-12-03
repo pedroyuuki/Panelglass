@@ -340,7 +340,7 @@ private fun PanelglassMain(startUrl: String? = null, startEngine: String? = null
                     Column(tabPadding) {
                         LibraryScreen(
                             onOpen = { nav.navigate(Routes.reader(it)) },
-                            onOpenSite = { site -> nav.navigate(Routes.reader(site.url, siteId = site.id)) },
+                            onOpenSite = { site -> nav.navigate(Routes.reader(site.lastUrl ?: site.url, siteId = site.id)) },
                         )
                     }
                 }

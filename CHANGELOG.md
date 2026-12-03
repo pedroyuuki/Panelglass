@@ -7,6 +7,10 @@ workflow publishes the version's section as the GitHub Release notes.
 
 ## [Unreleased]
 
+### Changed
+
+- **Sites open directly.** Tapping a site no longer asks for the languages; it opens where you stopped reading. Each site card has a star (favorite) and a gear that opens the site's settings, where you can also pick a translation engine and model for that site and restart reading from the beginning. Favorites are no longer a separate "Pinned" section.
+
 ## [0.7.0] - 2026-11-23
 
 ### Added

@@ -19,8 +19,9 @@
     <string name="cd_dismiss">Đóng</string>
     <string name="cd_remove">Xóa</string>
     <string name="cd_logo">Biểu trưng Panelglass</string>
-    <string name="cd_pin">Ghim</string>
-    <string name="cd_unpin">Bỏ ghim</string>
+    <string name="cd_favorite">Thêm vào yêu thích</string>
+    <string name="cd_unfavorite">Bỏ yêu thích</string>
+    <string name="cd_site_settings">Cài đặt</string>
 
     <string name="nav_sites">Trang web</string>
     <string name="nav_history">Lịch sử</string>
@@ -53,9 +54,14 @@
     <string name="site_url">URL</string>
     <string name="site_name">Tên</string>
     <string name="site_name_optional">Tên (không bắt buộc)</string>
-    <string name="site_read_in">Đọc bằng</string>
-    <string name="site_read">Đọc</string>
-    <string name="site_pin_to_top">Ghim lên đầu</string>
+    <string name="site_favorite">Yêu thích</string>
+    <string name="site_engine">Công cụ dịch</string>
+    <string name="site_model">Mô hình</string>
+    <string name="site_default_value">Mặc định (%1$s)</string>
+    <string name="site_engine_needs_key">Hãy đặt khóa trong Cài đặt</string>
+    <string name="site_settings">Cài đặt trang</string>
+    <string name="site_restart">Đọc lại từ đầu</string>
+    <string name="site_last_read">%1$s · %2$s</string>
 
     <string name="history_title">Lịch sử</string>
     <string name="history_empty">Các trang bạn đã đọc sẽ hiển thị ở đây.</string>

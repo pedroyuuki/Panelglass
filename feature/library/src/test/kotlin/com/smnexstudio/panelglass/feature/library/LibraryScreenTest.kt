@@ -7,6 +7,7 @@ import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
@@ -61,17 +62,15 @@ class LibraryScreenTest {
     private lateinit var sites: SiteRepository
     private lateinit var history: HistoryRepository
     private lateinit var settings: SettingsRepository
+    private lateinit var gemini: FakeGemini
     private val opened = mutableListOf<String>()
 
     @Before fun setUp() {
         db = Room.inMemoryDatabaseBuilder(context, PanelglassDb::class.java).allowMainThreadQueries().build()
         sites = SiteRepository(db)
         history = HistoryRepository(db)
-        settings = SettingsRepository(object : DataStore<Preferences> {
-            private val state = MutableStateFlow<Preferences>(emptyPreferences())
-            override val data: Flow<Preferences> get() = state
-            override suspend fun updateData(transform: suspend (t: Preferences) -> Preferences) = state.updateAndGet { transform(it) }
-        })
+        settings = SettingsRepository(memoryDataStore())
+        gemini = FakeGemini(settings)
     }
 
     private val models = TestViewModels()
@@ -87,7 +86,7 @@ class LibraryScreenTest {
     private fun SemanticsNodeInteraction.tap() = performSemanticsAction(SemanticsActions.OnClick)
 
     private fun library(): LibraryViewModel {
-        val vm = models.keep(LibraryViewModel(sites, settings, history))
+        val vm = models.keep(LibraryViewModel(sites, settings, history, gemini.engine, gemini.keys))
         compose.setContent { LibraryScreen(onOpen = { opened += "url $it" }, onOpenSite = { opened += "site ${it.url}" }, vm = vm) }
         return vm
     }
@@ -110,7 +109,8 @@ class LibraryScreenTest {
     private fun shown(text: String) = compose.onAllNodesWithText(text, substring = true, ignoreCase = true).fetchSemanticsNodes().isNotEmpty()
     private fun waitFor(text: String) = eventually { shown(text) }
     private fun waitGone(text: String) = eventually { !shown(text) }
-    private fun add(name: String, url: String) = runBlocking { sites.add(Site(name = name, url = url)) }
+    private fun add(name: String, url: String, site: Site = Site(name = name, url = url)) = runBlocking { sites.add(site.copy(name = name, url = url)) }
+    private fun openSheet() = compose.onNodeWithContentDescription(s(UiR.string.cd_site_settings)).tap()
 
     @Test fun withNoSitesTheListSaysHowToAddOne() {
         library()
@@ -118,7 +118,7 @@ class LibraryScreenTest {
         compose.onNodeWithText(s(UiR.string.library_add_site_row)).assertExists()
     }
 
-    /** TalkBack can name every button on the list (each site card, its pin, the add row and search). */
+    /** TalkBack can name every button on the list (each site card, its star and gear, the add row and search). */
     @Test fun everyControlHasALabel() {
         add("Inkwell", "https://comics.example.org/")
         library()
@@ -145,38 +145,88 @@ class LibraryScreenTest {
         compose.onNodeWithText(s(UiR.string.action_add).uppercase()).assertIsNotEnabled()
     }
 
-    /** The pair picked before reading is saved for the site (it differs from Settings), then the reader opens. */
-    @Test fun openingASiteAsksForItsLanguagesAndKeepsAChangedPair() {
+    /** A tap goes straight to the reader: no language dialog in between. */
+    @Test fun tapOpensSiteWithoutDialog() {
         add("Inkwell", "https://comics.example.org/")
         library()
         waitFor("Inkwell")
         compose.onNodeWithText("Inkwell").tap()
-        compose.onNodeWithText(s(UiR.string.lang_translate_from)).tap()
-        compose.onNodeWithText(Lang.KO.uiName()).tap()
-        compose.onNodeWithText(s(UiR.string.site_read).uppercase()).tap()
         eventually { opened.isNotEmpty() }
         assertEquals(listOf("site https://comics.example.org/"), opened)
-        assertEquals(Lang.KO, saved().single().sourceLang)
+        assertTrue(!shown("Ler em") && !shown("Read in"))
+        compose.onNodeWithText(s(UiR.string.action_cancel)).assertDoesNotExist()
     }
 
-    @Test fun cancellingTheLanguageDialogOpensNothing() {
+    @Test fun gearOpensSettingsSheet() {
         add("Inkwell", "https://comics.example.org/")
         library()
         waitFor("Inkwell")
-        compose.onNodeWithText("Inkwell").tap()
-        compose.onNodeWithText(s(UiR.string.action_cancel)).tap()
-        compose.waitForIdle()
+        openSheet()
+        waitFor(s(UiR.string.site_settings))
         assertTrue(opened.isEmpty())
     }
 
-    @Test fun pinningMovesASiteUnderPinned() {
+    @Test fun starTogglesFavorite() {
         add("Inkwell", "https://comics.example.org/")
         library()
         waitFor("Inkwell")
-        compose.onNodeWithContentDescription(s(UiR.string.cd_pin)).tap()
+        compose.onNodeWithContentDescription(s(UiR.string.cd_favorite)).tap()
         eventually { saved().single().favorite }
-        waitFor(s(UiR.string.library_pinned))
-        compose.onNodeWithContentDescription(s(UiR.string.cd_unpin)).assertExists()
+        eventually { compose.onAllNodesWithContentDescription(s(UiR.string.cd_unfavorite)).fetchSemanticsNodes().isNotEmpty() }
+        compose.onNodeWithText(s(UiR.string.library_pinned)).assertDoesNotExist()
+    }
+
+    @Test fun restartOnlyWithProgress() {
+        add("Fresh", "https://fresh.example.org/")
+        library()
+        waitFor("Fresh")
+        openSheet()
+        waitFor(s(UiR.string.site_settings))
+        compose.onNodeWithText(s(UiR.string.site_restart)).assertDoesNotExist()
+    }
+
+    @Test fun restartClearsProgress() {
+        add("Inkwell", "https://comics.example.org/", Site(name = "x", url = "x", lastUrl = "https://comics.example.org/ch/9", lastTitle = "Chapter 9", lastReadAt = 1_000L))
+        library()
+        waitFor("Inkwell")
+        openSheet()
+        waitFor(s(UiR.string.site_restart))
+        compose.onNodeWithText(s(UiR.string.site_restart)).tap()
+        eventually { saved().single().lastUrl == null }
+    }
+
+    @Test fun cardShowsLastTitle() {
+        add("Inkwell", "https://comics.example.org/", Site(name = "x", url = "x", lastUrl = "https://comics.example.org/ch/12", lastTitle = "Capítulo 12", lastReadAt = System.currentTimeMillis()))
+        library()
+        waitFor("Capítulo 12")
+    }
+
+    /** The sheet's pair is saved for the site (it differs from Settings'), and its engine row follows Settings by default. */
+    @Test fun theSiteSheetKeepsAChangedPairAndShowsTheDefaultEngine() {
+        add("Inkwell", "https://comics.example.org/")
+        library()
+        waitFor("Inkwell")
+        openSheet()
+        waitFor(s(UiR.string.site_settings))
+        compose.onNodeWithText(s(UiR.string.site_default_value, com.smnexstudio.panelglass.core.model.EngineId.GOOGLE.displayName)).assertExists()
+        compose.onNodeWithText(s(UiR.string.lang_translate_from)).tap()
+        compose.onNodeWithText(Lang.KO.uiName()).tap()
+        compose.onNodeWithText(s(UiR.string.action_save).uppercase()).tap()
+        eventually { saved().single().sourceLang == Lang.KO }
+    }
+
+    /** An engine picked in the add dialog is saved with the site. */
+    @Test fun addDialogSavesTheChosenEngine() {
+        library()
+        compose.onNodeWithText(s(UiR.string.library_add_site_row)).tap()
+        compose.onNode(hasSetTextAction() and hasText(s(UiR.string.site_url))).performTextInput("https://comics.example.org/")
+        compose.onNodeWithText(s(UiR.string.site_engine)).tap()
+        compose.onNodeWithText(com.smnexstudio.panelglass.core.model.EngineId.GEMINI.displayName).tap()
+        compose.onNodeWithText(s(UiR.string.site_engine_needs_key)).assertExists()
+        compose.onNodeWithText(s(UiR.string.action_add).uppercase()).tap()
+        eventually { saved().size == 1 }
+        assertEquals(com.smnexstudio.panelglass.core.model.EngineId.GEMINI, saved().single().engineId)
+        assertNull(saved().single().model)
     }
 
     @Test fun searchFiltersByNameOrHost() {
@@ -189,13 +239,13 @@ class LibraryScreenTest {
         compose.onNodeWithText("Moonpress").assertExists()
     }
 
-    /** A long press opens the site's own sheet; Delete there removes it. */
+    /** The gear opens the site's own sheet; Delete there removes it. */
     @Test fun theSiteSheetDeletesTheSite() {
         add("Inkwell", "https://comics.example.org/")
         library()
         waitFor("Inkwell")
-        compose.onNodeWithText("Inkwell").performSemanticsAction(SemanticsActions.OnLongClick)
-        waitFor(s(UiR.string.site_pin_to_top))
+        openSheet()
+        waitFor(s(UiR.string.site_settings))
         compose.onNodeWithText(s(UiR.string.action_delete)).tap()
         eventually { saved().isEmpty() }
     }
@@ -204,8 +254,8 @@ class LibraryScreenTest {
         add("Inkwell", "https://comics.example.org/")
         library()
         waitFor("Inkwell")
-        compose.onNodeWithText("Inkwell").performSemanticsAction(SemanticsActions.OnLongClick)
-        waitFor(s(UiR.string.site_pin_to_top))
+        openSheet()
+        waitFor(s(UiR.string.site_settings))
         compose.onNode(hasSetTextAction() and hasText("Inkwell")).performTextInput(" Two")
         compose.onNodeWithText(s(UiR.string.action_save).uppercase()).tap()
         eventually { saved().single().name != "Inkwell" }
@@ -217,7 +267,7 @@ class LibraryScreenTest {
             history.record("https://comics.example.org/ch/1", "First visit")
             history.record("https://comics.example.org/ch/2", "Second visit")
         }
-        val vm = models.keep(LibraryViewModel(sites, settings, history))
+        val vm = models.keep(LibraryViewModel(sites, settings, history, gemini.engine, gemini.keys))
         compose.setContent { HistoryScreen(onOpen = { opened += it }, vm = vm) }
         waitFor("Second visit")
         compose.onNodeWithText("First visit").tap()

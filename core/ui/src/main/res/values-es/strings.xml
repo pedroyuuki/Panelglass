@@ -19,8 +19,9 @@
     <string name="cd_dismiss">Cerrar</string>
     <string name="cd_remove">Quitar</string>
     <string name="cd_logo">Logotipo de Panelglass</string>
-    <string name="cd_pin">Fijar</string>
-    <string name="cd_unpin">Dejar de fijar</string>
+    <string name="cd_favorite">Añadir a favoritos</string>
+    <string name="cd_unfavorite">Quitar de favoritos</string>
+    <string name="cd_site_settings">Ajustes</string>
 
     <string name="nav_sites">Sitios</string>
     <string name="nav_history">Historial</string>
@@ -53,9 +54,14 @@
     <string name="site_url">URL</string>
     <string name="site_name">Nombre</string>
     <string name="site_name_optional">Nombre (opcional)</string>
-    <string name="site_read_in">Leer en</string>
-    <string name="site_read">Leer</string>
-    <string name="site_pin_to_top">Fijar arriba</string>
+    <string name="site_favorite">Favorito</string>
+    <string name="site_engine">Motor</string>
+    <string name="site_model">Modelo</string>
+    <string name="site_default_value">Predeterminado (%1$s)</string>
+    <string name="site_engine_needs_key">Configura la clave en Ajustes</string>
+    <string name="site_settings">Ajustes del sitio</string>
+    <string name="site_restart">Empezar desde el principio</string>
+    <string name="site_last_read">%1$s · %2$s</string>
 
     <string name="history_title">Historial</string>
     <string name="history_empty">Las páginas que leas aparecerán aquí.</string>

@@ -31,6 +31,10 @@ class SiteRepository @Inject constructor(private val db: PanelglassDb) {
     }
 
     suspend fun update(site: Site) = db.sites().update(site)
+    /** Writes only what the library's settings sheet edits; reading progress and folder are left as they are. */
+    suspend fun updateSettings(site: Site) = db.sites().updateSettings(
+        site.id, site.name, site.url, site.sourceLang, site.targetLang, site.engineId, site.model, site.adBlockEnabled, site.favorite,
+    )
     suspend fun delete(site: Site) = db.sites().delete(site)
     suspend fun setFavorite(site: Site, favorite: Boolean) = db.sites().setFavorite(site.id, favorite)
     suspend fun moveToFolder(siteId: Long, folderId: Long?) = db.sites().setFolder(siteId, folderId)

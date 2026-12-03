@@ -19,8 +19,9 @@
     <string name="cd_dismiss">关闭</string>
     <string name="cd_remove">移除</string>
     <string name="cd_logo">Panelglass 标志</string>
-    <string name="cd_pin">置顶</string>
-    <string name="cd_unpin">取消置顶</string>
+    <string name="cd_favorite">收藏</string>
+    <string name="cd_unfavorite">取消收藏</string>
+    <string name="cd_site_settings">设置</string>
 
     <string name="nav_sites">网站</string>
     <string name="nav_history">历史</string>
@@ -53,9 +54,14 @@
     <string name="site_url">网址</string>
     <string name="site_name">名称</string>
     <string name="site_name_optional">名称（可选）</string>
-    <string name="site_read_in">阅读语言</string>
-    <string name="site_read">阅读</string>
-    <string name="site_pin_to_top">置顶</string>
+    <string name="site_favorite">收藏</string>
+    <string name="site_engine">引擎</string>
+    <string name="site_model">模型</string>
+    <string name="site_default_value">默认（%1$s）</string>
+    <string name="site_engine_needs_key">请在设置中配置密钥</string>
+    <string name="site_settings">网站设置</string>
+    <string name="site_restart">从头开始</string>
+    <string name="site_last_read">%1$s · %2$s</string>
 
     <string name="history_title">历史</string>
     <string name="history_empty">你读过的页面会显示在这里。</string>

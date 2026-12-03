@@ -19,8 +19,9 @@
     <string name="cd_dismiss">Tutup</string>
     <string name="cd_remove">Hapus</string>
     <string name="cd_logo">Logo Panelglass</string>
-    <string name="cd_pin">Sematkan</string>
-    <string name="cd_unpin">Lepas sematan</string>
+    <string name="cd_favorite">Tambahkan ke favorit</string>
+    <string name="cd_unfavorite">Hapus dari favorit</string>
+    <string name="cd_site_settings">Setelan</string>
 
     <string name="nav_sites">Situs</string>
     <string name="nav_history">Riwayat</string>
@@ -53,9 +54,14 @@
     <string name="site_url">URL</string>
     <string name="site_name">Nama</string>
     <string name="site_name_optional">Nama (opsional)</string>
-    <string name="site_read_in">Baca dalam</string>
-    <string name="site_read">Baca</string>
-    <string name="site_pin_to_top">Sematkan di atas</string>
+    <string name="site_favorite">Favorit</string>
+    <string name="site_engine">Mesin</string>
+    <string name="site_model">Model</string>
+    <string name="site_default_value">Default (%1$s)</string>
+    <string name="site_engine_needs_key">Atur kunci di Setelan</string>
+    <string name="site_settings">Setelan situs</string>
+    <string name="site_restart">Mulai dari awal</string>
+    <string name="site_last_read">%1$s · %2$s</string>
 
     <string name="history_title">Riwayat</string>
     <string name="history_empty">Halaman yang Anda baca akan muncul di sini.</string>

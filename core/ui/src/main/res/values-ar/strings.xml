@@ -19,8 +19,9 @@
     <string name="cd_dismiss">إغلاق</string>
     <string name="cd_remove">إزالة</string>
     <string name="cd_logo">شعار Panelglass</string>
-    <string name="cd_pin">تثبيت</string>
-    <string name="cd_unpin">إلغاء التثبيت</string>
+    <string name="cd_favorite">إضافة إلى المفضلة</string>
+    <string name="cd_unfavorite">إزالة من المفضلة</string>
+    <string name="cd_site_settings">الإعدادات</string>
 
     <string name="nav_sites">المواقع</string>
     <string name="nav_history">السجلّ</string>
@@ -53,9 +54,14 @@
     <string name="site_url">عنوان URL</string>
     <string name="site_name">الاسم</string>
     <string name="site_name_optional">الاسم (اختياري)</string>
-    <string name="site_read_in">القراءة بلغة</string>
-    <string name="site_read">قراءة</string>
-    <string name="site_pin_to_top">تثبيت في الأعلى</string>
+    <string name="site_favorite">مفضّل</string>
+    <string name="site_engine">المحرك</string>
+    <string name="site_model">النموذج</string>
+    <string name="site_default_value">الافتراضي (%1$s)</string>
+    <string name="site_engine_needs_key">اضبط المفتاح في الإعدادات</string>
+    <string name="site_settings">إعدادات الموقع</string>
+    <string name="site_restart">البدء من البداية</string>
+    <string name="site_last_read">%1$s · %2$s</string>
 
     <string name="history_title">السجلّ</string>
     <string name="history_empty">ستظهر هنا الصفحات التي تقرؤها.</string>

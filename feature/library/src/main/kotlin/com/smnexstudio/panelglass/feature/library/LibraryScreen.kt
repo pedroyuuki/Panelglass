@@ -11,12 +11,16 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import android.text.format.DateUtils
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.PushPin
-import androidx.compose.material.icons.outlined.PushPin
+import androidx.compose.material.icons.filled.Star
+import androidx.compose.material.icons.outlined.Settings
+import androidx.compose.material.icons.outlined.StarBorder
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -44,7 +48,9 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.foundation.Image
 import androidx.compose.ui.res.painterResource
+import com.smnexstudio.panelglass.core.model.EngineId
 import com.smnexstudio.panelglass.core.model.Lang
+import com.smnexstudio.panelglass.core.model.Settings
 import com.smnexstudio.panelglass.core.model.Site
 import com.smnexstudio.panelglass.core.model.WebUrl
 import com.smnexstudio.panelglass.core.ui.CardDivider
@@ -73,7 +79,7 @@ import androidx.compose.ui.graphics.Color
 @Composable
 fun LibraryScreen(
     onOpen: (url: String) -> Unit,
-    /** A saved site, after its languages were confirmed: the reader keeps that site's settings. */
+    /** A saved site: the reader opens where it left off (or at the site's address) with that site's settings. */
     onOpenSite: (Site) -> Unit,
     vm: LibraryViewModel = hiltViewModel(),
 ) {
@@ -83,11 +89,10 @@ fun LibraryScreen(
     var query by remember { mutableStateOf("") }
     var adding by remember { mutableStateOf(false) }
     var configuring by remember { mutableStateOf<Site?>(null) }
-    var opening by remember { mutableStateOf<Site?>(null) }
+    val keys by vm.keys.collectAsStateWithLifecycle()
+    val choices by vm.modelChoices.collectAsStateWithLifecycle()
 
     val filtered = if (query.isBlank()) sites else sites.filter { it.name.contains(query, true) || it.host.contains(query, true) }
-    val pinned = filtered.filter { it.favorite }
-    val rest = filtered.filter { !it.favorite }
 
     Column(Modifier.fillMaxSize().themeBackground(theme)) {
         when (theme) {
@@ -149,13 +154,11 @@ fun LibraryScreen(
             modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
         )
         LazyColumn(Modifier.fillMaxSize(), contentPadding = androidx.compose.foundation.layout.PaddingValues(bottom = 24.dp)) {
-            if (pinned.isNotEmpty()) {
-                item { SectionLabel(stringResource(UiR.string.library_pinned), pinned = true) }
-                items(pinned, key = { "p" + it.id }) { s -> SiteCard(s, onOpen = { opening = s }, onLong = { configuring = s }, onPin = { vm.togglePin(s) }) }
-            }
             item { SectionLabel(stringResource(UiR.string.library_all_sites)) }
             item { DashedRow(stringResource(UiR.string.library_add_site_row), onClick = { adding = true }, modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp)) }
-            items(rest, key = { "a" + it.id }) { s -> SiteCard(s, onOpen = { opening = s }, onLong = { configuring = s }, onPin = { vm.togglePin(s) }) }
+            items(filtered, key = { "a" + it.id }) { s ->
+                SiteCard(s, onOpen = { onOpenSite(s) }, onFavorite = { vm.toggleFavorite(s) }, onSettings = { configuring = s })
+            }
             if (sites.isEmpty()) item {
                 Text(
                     stringResource(UiR.string.library_empty),
@@ -168,34 +171,27 @@ fun LibraryScreen(
 
     if (adding) AddSiteDialog(
         initialUrl = if (looksLikeUrl(query)) query else "",
-        defaultSrc = settings.defaultSourceLang,
-        defaultTgt = settings.defaultTargetLang,
+        settings = settings,
+        keys = keys,
+        choices = choices,
+        onLoadModels = vm::loadModels,
         onDismiss = { adding = false },
-    ) { n, u, src, tgt ->
-        // Only a pair that differs from Settings is pinned to the site; otherwise it follows Settings.
-        vm.add(n, u, src.takeIf { it != settings.defaultSourceLang }, tgt.takeIf { it != settings.defaultTargetLang })
+    ) { n, u, src, tgt, engine, model ->
+        // Only what differs from Settings is pinned to the site; otherwise it follows Settings.
+        vm.add(n, u, src.takeIf { it != settings.defaultSourceLang }, tgt.takeIf { it != settings.defaultTargetLang }, engine, model)
         adding = false
-    }
-
-    opening?.let { site ->
-        OpenSiteDialog(
-            site = site,
-            initialSrc = site.sourceLang ?: settings.defaultSourceLang,
-            initialTgt = site.targetLang ?: settings.defaultTargetLang,
-            onDismiss = { opening = null },
-        ) { src, tgt ->
-            opening = null
-            vm.openWith(site, src, tgt) { onOpenSite(site) }
-        }
     }
 
     configuring?.let { site ->
         ModalBottomSheet(onDismissRequest = { configuring = null }, containerColor = Tokens.Card) {
             SiteConfigSheet(
                 site = site,
-                defaultSrc = settings.defaultSourceLang,
-                defaultTgt = settings.defaultTargetLang,
-                onSave = { vm.update(it); configuring = null },
+                settings = settings,
+                keys = keys,
+                choices = choices,
+                onLoadModels = vm::loadModels,
+                onSave = { vm.saveFromSheet(it); configuring = null },
+                onRestart = { vm.restartReading(site); configuring = null },
                 onDelete = { vm.delete(site); configuring = null },
             )
         }
@@ -206,9 +202,9 @@ internal fun looksLikeUrl(s: String) = WebUrl.https(s) != null
 
 /** Theme-styled site row/card. */
 @Composable
-private fun SiteCard(site: Site, onOpen: () -> Unit, onLong: () -> Unit, onPin: () -> Unit) {
+internal fun SiteCard(site: Site, onOpen: () -> Unit, onFavorite: () -> Unit, onSettings: () -> Unit, modifier: Modifier = Modifier) {
     val theme = LocalAppTheme.current
-    PanelCard(onClick = onOpen, onLongClick = onLong) {
+    PanelCard(modifier = modifier, onClick = onOpen) {
         IconTile(site.name, size = 44, radius = 12)
         Spacer(Modifier.width(12.dp))
         Column(Modifier.weight(1f)) {
@@ -230,6 +226,18 @@ private fun SiteCard(site: Site, onOpen: () -> Unit, onLong: () -> Unit, onPin: 
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
+            if (site.lastTitle != null) {
+                val title = site.lastTitle!!
+                Text(
+                    site.lastReadAt?.let { stringResource(UiR.string.site_last_read, title, relativeTime(it)) } ?: title,
+                    fontFamily = Jakarta,
+                    fontWeight = FontWeight.W500,
+                    fontSize = 12.sp,
+                    color = Tokens.InkFaint,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
         }
         if (theme == com.smnexstudio.panelglass.core.model.AppTheme.PAPER_INK && site.favorite) {
             Box(
@@ -240,18 +248,29 @@ private fun SiteCard(site: Site, onOpen: () -> Unit, onLong: () -> Unit, onPin: 
                     .background(Color(0xFF3A4562)),
             )
         }
-        IconButton(onClick = onPin, modifier = Modifier.size(40.dp)) {
+        IconButton(onClick = onFavorite, modifier = Modifier.size(40.dp)) {
             Icon(
-                if (site.favorite) Icons.Filled.PushPin else Icons.Outlined.PushPin,
-                contentDescription = stringResource(if (site.favorite) UiR.string.cd_unpin else UiR.string.cd_pin),
+                if (site.favorite) Icons.Filled.Star else Icons.Outlined.StarBorder,
+                contentDescription = stringResource(if (site.favorite) UiR.string.cd_unfavorite else UiR.string.cd_favorite),
                 modifier = Modifier.size(20.dp),
                 tint = if (site.favorite) {
                     if (theme == com.smnexstudio.panelglass.core.model.AppTheme.PAPER_INK) Color(0xFF3A4562) else Tokens.Orange
                 } else Tokens.InkFaint,
             )
         }
+        IconButton(onClick = onSettings, modifier = Modifier.size(40.dp)) {
+            Icon(
+                Icons.Outlined.Settings,
+                contentDescription = stringResource(UiR.string.cd_site_settings),
+                modifier = Modifier.size(20.dp),
+                tint = Tokens.InkFaint,
+            )
+        }
     }
 }
+
+private fun relativeTime(at: Long): String =
+    DateUtils.getRelativeTimeSpanString(at, System.currentTimeMillis(), DateUtils.MINUTE_IN_MILLIS).toString()
 
 /** Kept for History, which shows the host's initial next to each visit. */
 @Composable
@@ -260,15 +279,19 @@ fun InitialsTile(name: String, size: Int = 36) = IconTile(name, size = size, rad
 @Composable
 private fun AddSiteDialog(
     initialUrl: String,
-    defaultSrc: Lang,
-    defaultTgt: Lang,
+    settings: Settings,
+    keys: Set<EngineId>,
+    choices: ModelChoices,
+    onLoadModels: (EngineId) -> Unit,
     onDismiss: () -> Unit,
-    onAdd: (String, String, Lang, Lang) -> Unit,
+    onAdd: (String, String, Lang, Lang, EngineId?, String?) -> Unit,
 ) {
     var name by remember { mutableStateOf("") }
     var url by remember { mutableStateOf(initialUrl) }
-    var src by remember { mutableStateOf(defaultSrc) }
-    var tgt by remember { mutableStateOf(defaultTgt) }
+    var src by remember { mutableStateOf(settings.defaultSourceLang) }
+    var tgt by remember { mutableStateOf(settings.defaultTargetLang) }
+    var engine by remember { mutableStateOf<EngineId?>(null) }
+    var model by remember { mutableStateOf<String?>(null) }
     var pickSrc by remember { mutableStateOf(false) }
     var pickTgt by remember { mutableStateOf(false) }
 
@@ -285,47 +308,13 @@ private fun AddSiteDialog(
             CardDivider()
             ValueRow(stringResource(UiR.string.lang_translate_to), tgt.uiName(), onClick = { pickTgt = true })
         }
+        Spacer(Modifier.height(8.dp))
+        EngineModelRows(engine, model, settings, keys, choices, onEngine = { engine = it }, onModel = { model = it }, onLoadModels = onLoadModels)
         Spacer(Modifier.height(16.dp))
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End, verticalAlignment = Alignment.CenterVertically) {
             TextAction(stringResource(UiR.string.action_cancel), Tokens.InkSoft, onDismiss)
             Spacer(Modifier.width(8.dp))
-            PrimaryPill(stringResource(UiR.string.action_add).uppercase(), enabled = looksLikeUrl(url), letterSpaced = true, onClick = { onAdd(name, url, src, tgt) })
-        }
-    }
-
-    if (pickSrc) ChoiceSheet(stringResource(UiR.string.lang_source), Lang.sourceChoices, src, { it.uiName() }, onPick = { src = it }, onDismiss = { pickSrc = false })
-    if (pickTgt) ChoiceSheet(stringResource(UiR.string.lang_target), Lang.targetChoices, tgt, { it.uiName() }, onPick = { tgt = it }, onDismiss = { pickTgt = false })
-}
-
-/** Asked on every site tap: the languages to read in, preset to the site's saved pair or the Settings defaults. */
-@Composable
-private fun OpenSiteDialog(
-    site: Site,
-    initialSrc: Lang,
-    initialTgt: Lang,
-    onDismiss: () -> Unit,
-    onRead: (Lang, Lang) -> Unit,
-) {
-    var src by remember(site) { mutableStateOf(initialSrc) }
-    var tgt by remember(site) { mutableStateOf(initialTgt) }
-    var pickSrc by remember { mutableStateOf(false) }
-    var pickTgt by remember { mutableStateOf(false) }
-
-    StickerDialog(onDismiss) {
-        Text(site.name, fontFamily = Jakarta, fontWeight = FontWeight.W800, fontSize = 20.sp, color = Tokens.Ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
-        Text(site.host, fontFamily = Jakarta, fontSize = 12.5.sp, color = Tokens.InkSoft, maxLines = 1, overflow = TextOverflow.Ellipsis)
-        Spacer(Modifier.height(12.dp))
-        SectionLabel(stringResource(UiR.string.site_read_in), Modifier.padding(bottom = 4.dp), inset = 0.dp)
-        TokenCard {
-            ValueRow(stringResource(UiR.string.lang_translate_from), src.uiName(), onClick = { pickSrc = true })
-            CardDivider()
-            ValueRow(stringResource(UiR.string.lang_translate_to), tgt.uiName(), onClick = { pickTgt = true })
-        }
-        Spacer(Modifier.height(16.dp))
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End, verticalAlignment = Alignment.CenterVertically) {
-            TextAction(stringResource(UiR.string.action_cancel), Tokens.InkSoft, onDismiss)
-            Spacer(Modifier.width(8.dp))
-            PrimaryPill(stringResource(UiR.string.site_read).uppercase(), letterSpaced = true, onClick = { onRead(src, tgt) })
+            PrimaryPill(stringResource(UiR.string.action_add).uppercase(), enabled = looksLikeUrl(url), letterSpaced = true, onClick = { onAdd(name, url, src, tgt, engine, model) })
         }
     }
 
@@ -345,13 +334,16 @@ private fun TokenField(value: String, onChange: (String) -> Unit, label: String)
     )
 }
 
-/** Per-site settings: name, url, translation languages, ad-block. */
+/** Per-site settings: name, url, languages, engine and model, favorite, ad-block; restart reading and delete. */
 @Composable
 fun SiteConfigSheet(
     site: Site,
-    defaultSrc: Lang,
-    defaultTgt: Lang,
+    settings: Settings,
+    keys: Set<EngineId>,
+    choices: ModelChoices,
+    onLoadModels: (EngineId) -> Unit,
     onSave: (Site) -> Unit,
+    onRestart: () -> Unit,
     onDelete: () -> Unit,
 ) {
     var draft by remember(site) { mutableStateOf(site) }
@@ -360,11 +352,11 @@ fun SiteConfigSheet(
     var pickSrc by remember { mutableStateOf(false) }
     var pickTgt by remember { mutableStateOf(false) }
 
-    val srcDisplay = draft.sourceLang?.uiName() ?: stringResource(UiR.string.lang_default, defaultSrc.uiName())
-    val tgtDisplay = draft.targetLang?.uiName() ?: stringResource(UiR.string.lang_default, defaultTgt.uiName())
+    val srcDisplay = draft.sourceLang?.uiName() ?: stringResource(UiR.string.lang_default, settings.defaultSourceLang.uiName())
+    val tgtDisplay = draft.targetLang?.uiName() ?: stringResource(UiR.string.lang_default, settings.defaultTargetLang.uiName())
 
-    Column(Modifier.padding(horizontal = 16.dp).padding(bottom = 24.dp)) {
-        Text(site.name, style = MaterialTheme.typography.titleLarge, color = Tokens.Ink)
+    Column(Modifier.verticalScroll(rememberScrollState()).padding(horizontal = 16.dp).padding(bottom = 24.dp)) {
+        Text(stringResource(UiR.string.site_settings), style = MaterialTheme.typography.titleLarge, color = Tokens.Ink)
         Text(site.host, style = MaterialTheme.typography.bodySmall, color = Tokens.InkSoft)
         Spacer(Modifier.height(12.dp))
         TokenField(name, { name = it }, stringResource(UiR.string.site_name))
@@ -376,11 +368,22 @@ fun SiteConfigSheet(
             CardDivider()
             ValueRow(stringResource(UiR.string.lang_translate_to), tgtDisplay, onClick = { pickTgt = true })
         }
+        Spacer(Modifier.height(8.dp))
+        EngineModelRows(
+            draft.engineId, draft.model, settings, keys, choices,
+            onEngine = { draft = draft.copy(engineId = it) },
+            onModel = { draft = draft.copy(model = it) },
+            onLoadModels = onLoadModels,
+        )
         SectionLabel(stringResource(UiR.string.section_browsing), inset = 0.dp)
         TokenCard {
-            ToggleCardRow(stringResource(UiR.string.site_pin_to_top), draft.favorite) { draft = draft.copy(favorite = it) }
+            ToggleCardRow(stringResource(UiR.string.site_favorite), draft.favorite) { draft = draft.copy(favorite = it) }
             CardDivider()
             ToggleCardRow(stringResource(UiR.string.block_ads), draft.adBlockEnabled) { draft = draft.copy(adBlockEnabled = it) }
+        }
+        if (site.hasProgress) {
+            Spacer(Modifier.height(8.dp))
+            TextAction(stringResource(UiR.string.site_restart), Tokens.SkyDeep, onRestart)
         }
         Spacer(Modifier.height(16.dp))
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End, verticalAlignment = Alignment.CenterVertically) {
@@ -390,6 +393,6 @@ fun SiteConfigSheet(
         }
     }
 
-    if (pickSrc) ChoiceSheet(stringResource(UiR.string.lang_source), Lang.sourceChoices, draft.sourceLang ?: defaultSrc, { it.uiName() }, onPick = { draft = draft.copy(sourceLang = it) }, onDismiss = { pickSrc = false })
-    if (pickTgt) ChoiceSheet(stringResource(UiR.string.lang_target), Lang.targetChoices, draft.targetLang ?: defaultTgt, { it.uiName() }, onPick = { draft = draft.copy(targetLang = it) }, onDismiss = { pickTgt = false })
+    if (pickSrc) ChoiceSheet(stringResource(UiR.string.lang_source), Lang.sourceChoices, draft.sourceLang ?: settings.defaultSourceLang, { it.uiName() }, onPick = { draft = draft.copy(sourceLang = it.takeIf { l -> l != settings.defaultSourceLang }) }, onDismiss = { pickSrc = false })
+    if (pickTgt) ChoiceSheet(stringResource(UiR.string.lang_target), Lang.targetChoices, draft.targetLang ?: settings.defaultTargetLang, { it.uiName() }, onPick = { draft = draft.copy(targetLang = it.takeIf { l -> l != settings.defaultTargetLang }) }, onDismiss = { pickTgt = false })
 }

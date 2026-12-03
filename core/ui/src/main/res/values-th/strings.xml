@@ -19,8 +19,9 @@
     <string name="cd_dismiss">ปิด</string>
     <string name="cd_remove">นำออก</string>
     <string name="cd_logo">โลโก้ Panelglass</string>
-    <string name="cd_pin">ปักหมุด</string>
-    <string name="cd_unpin">เลิกปักหมุด</string>
+    <string name="cd_favorite">เพิ่มในรายการโปรด</string>
+    <string name="cd_unfavorite">ลบออกจากรายการโปรด</string>
+    <string name="cd_site_settings">การตั้งค่า</string>
 
     <string name="nav_sites">เว็บไซต์</string>
     <string name="nav_history">ประวัติ</string>
@@ -53,9 +54,14 @@
     <string name="site_url">URL</string>
     <string name="site_name">ชื่อ</string>
     <string name="site_name_optional">ชื่อ (ไม่บังคับ)</string>
-    <string name="site_read_in">อ่านเป็นภาษา</string>
-    <string name="site_read">อ่าน</string>
-    <string name="site_pin_to_top">ปักหมุดไว้ด้านบน</string>
+    <string name="site_favorite">รายการโปรด</string>
+    <string name="site_engine">เอนจิน</string>
+    <string name="site_model">โมเดล</string>
+    <string name="site_default_value">ค่าเริ่มต้น (%1$s)</string>
+    <string name="site_engine_needs_key">ตั้งค่าคีย์ในการตั้งค่า</string>
+    <string name="site_settings">การตั้งค่าเว็บไซต์</string>
+    <string name="site_restart">เริ่มอ่านใหม่ตั้งแต่ต้น</string>
+    <string name="site_last_read">%1$s · %2$s</string>
 
     <string name="history_title">ประวัติ</string>
     <string name="history_empty">หน้าที่คุณอ่านจะแสดงที่นี่</string>

@@ -26,8 +26,9 @@
     <string name="cd_dismiss">Dismiss</string>
     <string name="cd_remove">Remove</string>
     <string name="cd_logo">Panelglass logo</string>
-    <string name="cd_pin">Pin</string>
-    <string name="cd_unpin">Unpin</string>
+    <string name="cd_favorite">Favorite</string>
+    <string name="cd_unfavorite">Unfavorite</string>
+    <string name="cd_site_settings">Settings</string>
 
     <!-- Navigation -->
     <string name="nav_sites">Sites</string>
@@ -65,9 +66,14 @@
     <string name="site_url">URL</string>
     <string name="site_name">Name</string>
     <string name="site_name_optional">Name (optional)</string>
-    <string name="site_read_in">Read in</string>
-    <string name="site_read">Read</string>
-    <string name="site_pin_to_top">Pin to top</string>
+    <string name="site_favorite">Favorite</string>
+    <string name="site_engine">Engine</string>
+    <string name="site_model">Model</string>
+    <string name="site_default_value">Default (%1$s)</string>
+    <string name="site_engine_needs_key">Set the key in Settings</string>
+    <string name="site_settings">Site settings</string>
+    <string name="site_restart">Restart from the beginning</string>
+    <string name="site_last_read">%1$s · %2$s</string>
 
     <!-- History -->
     <string name="history_title">History</string>

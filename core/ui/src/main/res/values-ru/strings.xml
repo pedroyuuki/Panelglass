@@ -19,8 +19,9 @@
     <string name="cd_dismiss">Закрыть</string>
     <string name="cd_remove">Удалить</string>
     <string name="cd_logo">Логотип Panelglass</string>
-    <string name="cd_pin">Закрепить</string>
-    <string name="cd_unpin">Открепить</string>
+    <string name="cd_favorite">Добавить в избранное</string>
+    <string name="cd_unfavorite">Убрать из избранного</string>
+    <string name="cd_site_settings">Настройки</string>
 
     <string name="nav_sites">Сайты</string>
     <string name="nav_history">История</string>
@@ -53,9 +54,14 @@
     <string name="site_url">URL</string>
     <string name="site_name">Название</string>
     <string name="site_name_optional">Название (необязательно)</string>
-    <string name="site_read_in">Читать на языке</string>
-    <string name="site_read">Читать</string>
-    <string name="site_pin_to_top">Закрепить вверху</string>
+    <string name="site_favorite">Избранное</string>
+    <string name="site_engine">Движок</string>
+    <string name="site_model">Модель</string>
+    <string name="site_default_value">По умолчанию (%1$s)</string>
+    <string name="site_engine_needs_key">Укажите ключ в настройках</string>
+    <string name="site_settings">Настройки сайта</string>
+    <string name="site_restart">Начать сначала</string>
+    <string name="site_last_read">%1$s · %2$s</string>
 
     <string name="history_title">История</string>
     <string name="history_empty">Здесь появятся прочитанные страницы.</string>

@@ -19,8 +19,9 @@
     <string name="cd_dismiss">बंद करें</string>
     <string name="cd_remove">हटाएं</string>
     <string name="cd_logo">Panelglass लोगो</string>
-    <string name="cd_pin">पिन करें</string>
-    <string name="cd_unpin">अनपिन करें</string>
+    <string name="cd_favorite">पसंदीदा में जोड़ें</string>
+    <string name="cd_unfavorite">पसंदीदा से हटाएँ</string>
+    <string name="cd_site_settings">सेटिंग</string>
 
     <string name="nav_sites">साइटें</string>
     <string name="nav_history">इतिहास</string>
@@ -53,9 +54,14 @@
     <string name="site_url">URL</string>
     <string name="site_name">नाम</string>
     <string name="site_name_optional">नाम (ज़रूरी नहीं)</string>
-    <string name="site_read_in">इस भाषा में पढ़ें</string>
-    <string name="site_read">पढ़ें</string>
-    <string name="site_pin_to_top">सबसे ऊपर पिन करें</string>
+    <string name="site_favorite">पसंदीदा</string>
+    <string name="site_engine">इंजन</string>
+    <string name="site_model">मॉडल</string>
+    <string name="site_default_value">डिफ़ॉल्ट (%1$s)</string>
+    <string name="site_engine_needs_key">सेटिंग में कुंजी सेट करें</string>
+    <string name="site_settings">साइट सेटिंग</string>
+    <string name="site_restart">शुरुआत से फिर पढ़ें</string>
+    <string name="site_last_read">%1$s · %2$s</string>
 
     <string name="history_title">इतिहास</string>
     <string name="history_empty">आपके पढ़े गए पेज यहां दिखेंगे।</string>

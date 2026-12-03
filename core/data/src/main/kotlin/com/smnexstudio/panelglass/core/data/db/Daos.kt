@@ -11,6 +11,7 @@ import com.smnexstudio.panelglass.core.model.EngineId
 import com.smnexstudio.panelglass.core.model.Folder
 import com.smnexstudio.panelglass.core.model.GlossaryEntry
 import com.smnexstudio.panelglass.core.model.HistoryEntry
+import com.smnexstudio.panelglass.core.model.Lang
 import com.smnexstudio.panelglass.core.model.SeriesNotes
 import com.smnexstudio.panelglass.core.model.SfxCacheEntry
 import com.smnexstudio.panelglass.core.model.Site
@@ -50,6 +51,16 @@ interface SiteDao {
     // progress while the library edits the same site).
     @Query("UPDATE sites SET pinned = :favorite WHERE id = :id")
     suspend fun setFavorite(id: Long, favorite: Boolean)
+
+    /** The fields the library's settings sheet edits, and nothing else: progress and folder stay as the reader left them. */
+    @Query(
+        "UPDATE sites SET name = :name, url = :url, sourceLang = :sourceLang, targetLang = :targetLang, " +
+            "engineId = :engineId, model = :model, adBlockEnabled = :adBlockEnabled, pinned = :favorite WHERE id = :id",
+    )
+    suspend fun updateSettings(
+        id: Long, name: String, url: String, sourceLang: Lang?, targetLang: Lang?,
+        engineId: EngineId?, model: String?, adBlockEnabled: Boolean, favorite: Boolean,
+    )
 
     @Query("UPDATE sites SET folderId = :folderId WHERE id = :id")
     suspend fun setFolder(id: Long, folderId: Long?)

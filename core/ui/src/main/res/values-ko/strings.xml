@@ -19,8 +19,9 @@
     <string name="cd_dismiss">닫기</string>
     <string name="cd_remove">삭제</string>
     <string name="cd_logo">Panelglass 로고</string>
-    <string name="cd_pin">고정</string>
-    <string name="cd_unpin">고정 해제</string>
+    <string name="cd_favorite">즐겨찾기에 추가</string>
+    <string name="cd_unfavorite">즐겨찾기에서 삭제</string>
+    <string name="cd_site_settings">설정</string>
 
     <string name="nav_sites">사이트</string>
     <string name="nav_history">기록</string>
@@ -53,9 +54,14 @@
     <string name="site_url">URL</string>
     <string name="site_name">이름</string>
     <string name="site_name_optional">이름 (선택)</string>
-    <string name="site_read_in">읽을 언어</string>
-    <string name="site_read">읽기</string>
-    <string name="site_pin_to_top">맨 위에 고정</string>
+    <string name="site_favorite">즐겨찾기</string>
+    <string name="site_engine">엔진</string>
+    <string name="site_model">모델</string>
+    <string name="site_default_value">기본값 (%1$s)</string>
+    <string name="site_engine_needs_key">설정에서 키를 등록하세요</string>
+    <string name="site_settings">사이트 설정</string>
+    <string name="site_restart">처음부터 다시 읽기</string>
+    <string name="site_last_read">%1$s · %2$s</string>
 
     <string name="history_title">기록</string>
     <string name="history_empty">읽은 페이지가 여기에 표시됩니다.</string>
