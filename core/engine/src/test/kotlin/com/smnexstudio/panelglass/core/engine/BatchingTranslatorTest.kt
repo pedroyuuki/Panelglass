@@ -196,4 +196,25 @@ class BatchingTranslatorTest {
             assertTrue(!system.contains("no extra keys"))
         } finally { server.shutdown() }
     }
+
+    @Test
+    fun itemsOfDifferentModelsNeverShareACall() = runBlocking {
+        val server = MockWebServer().apply { start() }
+        try {
+            keys.set(EngineId.GEMINI, "g-key")
+            gemini.baseUrl = server.url("/v1beta").toString()
+            val reply = """{"candidates":[{"content":{"parts":[{"text":"[{\"i\":0,\"text\":\"Hello\"}]"}]}}]}"""
+            repeat(2) { server.enqueue(MockResponse().setBody(reply)) }
+            fun jobFor(image: String, model: String) =
+                TranslateJob(image, TranslateConfig(Lang.JA, Lang.EN, EngineId.GEMINI, model = model), listOf(region("こんにちは")))
+
+            val a = async { translator.translate(jobFor("A", "model-a")) }
+            val b = async { translator.translate(jobFor("B", "model-b")) }
+            a.await(); b.await()
+
+            assertEquals(2, server.requestCount)
+            val paths = listOf(server.takeRequest().path!!, server.takeRequest().path!!)
+            assertTrue(paths.any { it.contains("models/model-a:") } && paths.any { it.contains("models/model-b:") })
+        } finally { server.shutdown() }
+    }
 }

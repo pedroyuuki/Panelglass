@@ -32,10 +32,11 @@ class PatchCache(
     /**
      * [font]: the lettering font id (null is Auto), so a page is drawn again after the font changes. [series]: a
      * digest of the glossary and notes the engine was given ("" when there were none, which keeps older keys), so
-     * an edit to them translates the page again.
+     * an edit to them translates the page again. [model]: the site's own model ("" for the global one, which keeps
+     * older keys), so another model translates the page again.
      */
-    fun key(imageHash: String, src: Lang, tgt: Lang, engine: EngineId, pipelineVersion: Int, font: String? = null, series: String = ""): String =
-        "$imageHash|${src.code}|${tgt.code}|${engine.name}|v$pipelineVersion|${font ?: "auto"}" + (if (series.isEmpty()) "" else "|$series")
+    fun key(imageHash: String, src: Lang, tgt: Lang, engine: EngineId, pipelineVersion: Int, font: String? = null, series: String = "", model: String = ""): String =
+        "$imageHash|${src.code}|${tgt.code}|${engine.name}|v$pipelineVersion|${font ?: "auto"}" + (if (series.isEmpty()) "" else "|$series") + (if (model.isEmpty()) "" else "|m:$model")
 
     suspend fun get(key: String): CachedPage? = withContext(Dispatchers.IO) {
         val f = fileFor(key)

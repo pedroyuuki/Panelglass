@@ -54,13 +54,13 @@ class EngineRegistry @Inject constructor(
     /** The engine chosen in Settings. */
     override suspend fun resolveSelected(): EngineResolution = resolve(settings.current().engineId)
 
-    override suspend fun resolve(id: EngineId): EngineResolution {
+    override suspend fun resolve(id: EngineId, model: String?): EngineResolution {
         val engine = engines[id] ?: return EngineResolution.Failed(EngineFailure.Unavailable(id, "Unknown engine"))
         // A planned engine (still stored from an older version, or pinned by a launch intent) is not offered: say so
         // rather than switch to another provider behind the user's back.
         if (!id.offered) return EngineResolution.Failed(EngineFailure.Unavailable(id, "Not offered yet; pick Gemini, Google Translate or an on-device model"))
         if (id.needsKey && keys.get(id) == null) return EngineResolution.Failed(EngineFailure.MissingKey(id))
-        if (id.hasModel && settings.current().modelFor(id).isBlank()) {
+        if (id.hasModel && (model?.takeIf { it.isNotBlank() } ?: settings.current().modelFor(id)).isBlank()) {
             return EngineResolution.Failed(EngineFailure.Unavailable(id, "No model configured"))
         }
         // The user's own server: without a usable HTTPS address there is nothing to call.
@@ -92,5 +92,5 @@ class EngineRegistry @Inject constructor(
 /** The part of the registry other layers depend on; lets tests substitute fakes. */
 interface EngineResolver {
     suspend fun resolveSelected(): EngineResolution
-    suspend fun resolve(id: EngineId): EngineResolution
+    suspend fun resolve(id: EngineId, model: String? = null): EngineResolution
 }

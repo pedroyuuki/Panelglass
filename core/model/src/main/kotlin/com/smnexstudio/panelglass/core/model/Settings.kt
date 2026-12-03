@@ -64,11 +64,16 @@ data class Settings(
         val RETIRED_MODELS = setOf("gemini-2.5-flash", "gemini-2.0-flash", "gemini-2.0-flash-lite")
     }
 
-    /** Resolves per-site overrides onto the global defaults. */
+    /** The model for [id]: [siteModel] when usable (not blank, not retired), else [modelFor]; null without a model. */
+    internal fun resolveModel(id: EngineId, siteModel: String?): String? =
+        if (id.hasModel) siteModel?.trim()?.takeIf { it.isNotEmpty() && it !in RETIRED_MODELS } ?: modelFor(id) else null
+
+    /** Resolves per-site overrides onto the global defaults. A site's model only counts together with its engine. */
     fun resolve(site: Site?): TranslateConfig = TranslateConfig(
         src = site?.sourceLang ?: defaultSourceLang,
         tgt = site?.targetLang ?: defaultTargetLang,
         engineId = site?.engineId ?: engineId,
+        model = resolveModel(site?.engineId ?: engineId, site?.model?.takeIf { site.engineId != null }),
         sfxMode = sfxMode,
         freeTextMode = freeTextMode,
         fontId = readerFontId,

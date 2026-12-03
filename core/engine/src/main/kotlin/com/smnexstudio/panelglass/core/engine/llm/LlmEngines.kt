@@ -62,8 +62,8 @@ class GeminiEngine @Inject constructor(support: HttpEngineSupport, keys: SecureK
      */
     fun alternativeTo(model: String): String? = GeminiModelAdvice.alternative(model, listedIds, health)
 
-    override suspend fun complete(apiKey: String, system: String, turns: List<Turn>, maxOutputTokens: Int): String {
-        val typed = settings.current().modelFor(id)
+    override suspend fun complete(apiKey: String, system: String, turns: List<Turn>, maxOutputTokens: Int, modelOverride: String?): String {
+        val typed = modelOverride?.takeIf { it.isNotBlank() } ?: settings.current().modelFor(id)
         if (typed.isBlank()) throw EngineException(EngineFailure.Unavailable(id, "No model configured"))
         val model = resolveModel(apiKey, typed)
         var level = optionsFor[model]
@@ -235,13 +235,13 @@ abstract class OpenAiCompatibleEngine(
     override val warmUrl: String get() = endpoint.substringBefore("/v1/") + "/"
 
     /** Model id for this call, from settings. */
-    protected abstract suspend fun model(): String
+    protected abstract suspend fun model(override: String?): String
 
     /** Provider-specific headers beyond Authorization / Content-Type. */
     protected open fun extraHeaders(): Map<String, String> = emptyMap()
 
-    override suspend fun complete(apiKey: String, system: String, turns: List<Turn>, maxOutputTokens: Int): String {
-        val model = model()
+    override suspend fun complete(apiKey: String, system: String, turns: List<Turn>, maxOutputTokens: Int, modelOverride: String?): String {
+        val model = model(modelOverride)
         if (model.isBlank()) throw EngineException(EngineFailure.Unavailable(id, "No model configured"))
         val body = buildJsonObject {
             put("model", s(model))
@@ -280,7 +280,7 @@ class OpenRouterEngine @Inject constructor(
     private val settings: SettingsRepository,
 ) : OpenAiCompatibleEngine(support, keys, "https://openrouter.ai/api/v1/chat/completions") {
     override val id = EngineId.OPENROUTER
-    override suspend fun model() = settings.current().modelFor(id)
+    override suspend fun model(override: String?) = override?.takeIf { it.isNotBlank() } ?: settings.current().modelFor(id)
     // OpenRouter asks callers to identify the app; these are public strings, not secrets.
     override fun extraHeaders() = mapOf("HTTP-Referer" to "https://github.com/smnexstudio/panelglass", "X-Title" to "Panelglass")
 }

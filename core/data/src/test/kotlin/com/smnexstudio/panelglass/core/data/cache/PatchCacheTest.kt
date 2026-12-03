@@ -43,6 +43,16 @@ class PatchCacheTest {
     }
 
     @Test
+    fun modelIsPartOfTheKeyOnlyWhenSet() = runTest {
+        val cache = PatchCache(dir)
+        val old = cache.key("h", Lang.JA, Lang.EN, EngineId.GEMINI, 1)
+        assertEquals(old, cache.key("h", Lang.JA, Lang.EN, EngineId.GEMINI, 1, model = ""))
+        val a = cache.key("h", Lang.JA, Lang.EN, EngineId.GEMINI, 1, model = "a")
+        assertTrue(a != old)
+        assertTrue(a != cache.key("h", Lang.JA, Lang.EN, EngineId.GEMINI, 1, model = "b"))
+    }
+
+    @Test
     fun evictsLeastRecentlyUsedWhenOverBudget() = runTest {
         // A clock a second per tick: the LRU order never depends on the file system's mtime resolution or on sleeps.
         var clock = 1_700_000_000_000L

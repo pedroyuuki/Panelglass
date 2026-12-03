@@ -460,7 +460,7 @@ class StudioTranslatorTest {
         var failure: EngineFailure? = null
         val asked = mutableListOf<EngineId>()
         override suspend fun resolveSelected() = error("the Studio resolves the engine it was given")
-        override suspend fun resolve(id: EngineId): EngineResolution {
+        override suspend fun resolve(id: EngineId, model: String?): EngineResolution {
             asked += id
             return failure?.let { EngineResolution.Failed(it) } ?: EngineResolution.Ready(object : TranslationEngine {
                 override val id = id

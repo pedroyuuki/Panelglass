@@ -214,6 +214,6 @@ class ReviewSavingTest {
 
     private object NoEngines : EngineResolver {
         override suspend fun resolveSelected() = EngineResolution.Failed(EngineFailure.Unavailable(EngineId.GOOGLE))
-        override suspend fun resolve(id: EngineId) = EngineResolution.Failed(EngineFailure.Unavailable(id))
+        override suspend fun resolve(id: EngineId, model: String?) = EngineResolution.Failed(EngineFailure.Unavailable(id))
     }
 }
