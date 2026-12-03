@@ -113,7 +113,7 @@ fun LibraryScreen(
     val haptic = LocalHapticFeedback.current
     val searching = query.isNotBlank()
     val openFolder = openId?.let { id -> folders.firstOrNull { it.id == id } }
-    BackHandler(enabled = openId != null) { vm.openFolder(null) }
+    BackHandler(enabled = openId != null && !searching) { vm.openFolder(null) }
 
     val filtered = if (query.isBlank()) sites else sites.filter { it.name.contains(query, true) || it.host.contains(query, true) }
 
@@ -191,8 +191,8 @@ fun LibraryScreen(
             ),
         ) {
             LazyColumn(Modifier.fillMaxSize(), state = list, contentPadding = androidx.compose.foundation.layout.PaddingValues(bottom = 24.dp)) {
-                if (openFolder != null && !searching) {
-                    item(key = "header") { FolderHeader(openFolder.name, onBack = { vm.openFolder(null) }) }
+                if (openId != null && !searching) {
+                    item(key = "header") { FolderHeader(openFolder?.name.orEmpty(), onBack = { vm.openFolder(null) }) }
                 } else {
                     item(key = "label") { SectionLabel(stringResource(UiR.string.library_all_sites)) }
                 }
@@ -222,7 +222,7 @@ fun LibraryScreen(
                 }
             }
             AutoScrollWhileDragging(drag, list)
-            if (drag.draggingId != null && openId != null) RootDropRow(drag.hover == DropTarget.Root, Modifier.align(Alignment.TopCenter).asDropTarget(drag, DropTarget.Root))
+            if (drag.draggingId != null && openId != null && !searching) RootDropRow(drag.hover == DropTarget.Root, Modifier.align(Alignment.TopCenter).asDropTarget(drag, DropTarget.Root))
             val lifted = sites.firstOrNull { it.id == drag.draggingId }
             if (lifted != null) {
                 val density = LocalDensity.current

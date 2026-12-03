@@ -30,4 +30,12 @@ class DragToFolderTest {
         assertEquals(inner, dropTarget(Offset(120f, 120f), nested))
         assertEquals(folder, dropTarget(Offset(250f, 120f), nested))
     }
+
+    @Test fun startOnAnUnknownCardLiftsNothing() {
+        val state = DragState()
+        assertEquals(false, state.start(99, Offset(1f, 1f)))
+        assertNull(state.draggingId)
+        state.reportCard(5, Rect(0f, 0f, 10f, 10f))
+        assertEquals(true, state.start(5, Offset(1f, 1f)))
+    }
 }

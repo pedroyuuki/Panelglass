@@ -65,14 +65,18 @@ internal class DragState {
         if (bounds == null) cards.remove(id) else cards[id] = bounds
     }
 
+    fun cardRight(id: Long): Float = cards[id]?.right ?: Float.MAX_VALUE
+
     fun cardAt(point: Offset): Long? = cards.entries.firstOrNull { it.value.contains(point) }?.key
 
-    fun start(id: Long, at: Offset) {
-        val r = cards.getValue(id)
+    /** False (and nothing lifted) when the card is no longer on screen, e.g. it was removed during the hold. */
+    fun start(id: Long, at: Offset): Boolean {
+        val r = cards[id] ?: return false
         draggingId = id
         pointer = at
         grab = at - r.topLeft
         cardSize = r.size
+        return true
     }
 
     fun move(to: Offset) { pointer = to }
@@ -124,7 +128,10 @@ internal fun Modifier.dragToFolder(
     return pointerInput(state) {
         awaitEachGesture {
             val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
-            val id = state.cardAt(down.position + state.origin) ?: return@awaitEachGesture
+            val at = down.position + state.origin
+            val id = state.cardAt(at) ?: return@awaitEachGesture
+            // The star and gear sit at the card's right end: holding them must not lift the card.
+            if (at.x > state.cardRight(id) - 96.dp.toPx()) return@awaitEachGesture
             // Hold still for the long-press time; moving off, lifting, or a scroll taking the move cancels.
             val held = try {
                 withTimeout(viewConfiguration.longPressTimeoutMillis) {
@@ -142,7 +149,7 @@ internal fun Modifier.dragToFolder(
                 true
             }
             if (!held) return@awaitEachGesture
-            state.start(id, down.position + state.origin)
+            if (!state.start(id, down.position + state.origin)) return@awaitEachGesture
             lift()
             var lifted = false
             try {
