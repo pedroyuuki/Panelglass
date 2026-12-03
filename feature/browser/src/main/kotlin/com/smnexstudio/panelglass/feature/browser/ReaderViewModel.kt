@@ -31,6 +31,7 @@ import com.smnexstudio.panelglass.core.model.Settings
 import com.smnexstudio.panelglass.core.model.Site
 import com.smnexstudio.panelglass.core.model.TranslateConfig
 import com.smnexstudio.panelglass.core.model.WebUrl
+import com.smnexstudio.panelglass.core.model.withEngine
 import com.smnexstudio.panelglass.core.pipeline.TranslationPipeline
 import com.smnexstudio.panelglass.core.ui.R as UiR
 import com.smnexstudio.panelglass.core.ui.uiName
@@ -714,13 +715,28 @@ class ReaderViewModel @Inject constructor(
      */
     suspend fun alternativeModel(): String? {
         val gemini = registry[EngineId.GEMINI] as? GeminiEngine ?: return null
-        return gemini.alternativeTo(settingsRepo.current().modelFor(EngineId.GEMINI))
+        val cfg = _ui.value.config
+        val current = cfg?.model?.takeIf { cfg.engineId == EngineId.GEMINI } ?: settingsRepo.current().modelFor(EngineId.GEMINI)
+        return gemini.alternativeTo(current)
     }
 
-    /** The bar's "Try <model>": save it as Gemini's model (the user tapped it) and translate the screen again. */
+    /**
+     * The bar's "Try <model>": save it as Gemini's model (the user tapped it) and translate the screen again. On a
+     * saved site it is the site's model; otherwise the global one.
+     */
     fun useModel(model: String, capture: suspend () -> ViewportCapture?) {
         viewModelScope.launch {
-            settingsRepo.setModel(EngineId.GEMINI, model)
+            val site = _ui.value.site
+            if (SiteEngineChoice.target(site) == SiteEngineChoice.Target.SITE && site != null) {
+                sites.setEngine(site.id, EngineId.GEMINI, model)
+                _ui.update { ui ->
+                    val cfg = ui.config?.withEngine(EngineId.GEMINI, settings.value, model)
+                    ui.copy(site = site.copy(engineId = EngineId.GEMINI, model = model), config = cfg ?: ui.config)
+                }
+            } else {
+                settingsRepo.setModel(EngineId.GEMINI, model)
+                _ui.update { ui -> ui.copy(config = ui.config?.copy(model = model)) }
+            }
             knownModel = EngineId.GEMINI to model
             startScreen(capture)
         }
@@ -874,11 +890,6 @@ class ReaderViewModel @Inject constructor(
      */
     @Volatile private var knownModel: Pair<EngineId, String>? = null
 
-    /** Records [engine]'s currently saved model as the one the session knows. */
-    private fun rememberModel(engine: EngineId) {
-        viewModelScope.launch { knownModel = engine to settingsRepo.current().modelFor(engine) }
-    }
-
     /**
      * Settings may have changed the engine or the languages while the reader was off screen, and there was no page
      * load to pick them up: re-resolve, and re-translate what is on screen when the result would differ.
@@ -892,7 +903,7 @@ class ReaderViewModel @Inject constructor(
         // A different model was saved in Settings for the same engine while a translation ran: what it is waiting on
         // (and what it already drew) belongs to the old model. Stop it and leave the Start button, which translates
         // with the new one. A different engine is not this: it falls through to the usual re-translate below.
-        val model = s.modelFor(cfg.engineId)
+        val model = cfg.model.orEmpty()
         val before = knownModel
         val modelChanged = cfg.engineId.hasModel && before != null && before.first == cfg.engineId && before.second != model
         knownModel = cfg.engineId to model
@@ -933,8 +944,8 @@ class ReaderViewModel @Inject constructor(
             val adBlock = site?.adBlockEnabled ?: s.adBlockDefault
             client.adBlockEnabled = adBlock
             var cfg = withOverride(s.resolve(site).copy(seriesKey = Site.seriesKeyFor(site, initialUrl)), site)
-            pendingEngine?.let { cfg = cfg.copy(engineId = it); pendingEngine = null }
-            knownModel = cfg.engineId to s.modelFor(cfg.engineId)
+            pendingEngine?.let { cfg = cfg.withEngine(it, s); pendingEngine = null }
+            knownModel = cfg.engineId to cfg.model.orEmpty()
             _ui.update { it.copy(site = site, adBlockEnabled = adBlock, config = cfg) }
             prewarm(cfg)
             // Translate-on-open: the screen starts it (it owns the capture), once, when it sees this flag.
@@ -989,7 +1000,7 @@ class ReaderViewModel @Inject constructor(
     }
 
     fun switchToOnDevice(capture: suspend () -> ViewportCapture?) {
-        val cfg = _ui.value.config?.copy(engineId = EngineId.GOOGLE) ?: return
+        val cfg = _ui.value.config?.withEngine(EngineId.GOOGLE, settings.value) ?: return
         _ui.update { it.copy(config = cfg) }
         knownModel = EngineId.GOOGLE to ""
         startScreen(capture)
@@ -999,11 +1010,14 @@ class ReaderViewModel @Inject constructor(
     private var pendingEngine: EngineId? = null
 
     fun selectEngine(id: EngineId) {
-        viewModelScope.launch { settingsRepo.setEngine(id) }
-        val cfg = _ui.value.config?.copy(engineId = id)
+        val site = _ui.value.site
+        val toSite = SiteEngineChoice.target(site) == SiteEngineChoice.Target.SITE && site != null
+        // On a saved site the pick is the site's (its model follows the global one for that engine); else global.
+        viewModelScope.launch { if (toSite && site != null) sites.setEngine(site.id, id, null) else settingsRepo.setEngine(id) }
+        val cfg = _ui.value.config?.withEngine(id, settings.value)
         if (cfg == null) { pendingEngine = id; return }
-        _ui.update { it.copy(config = cfg) }
-        rememberModel(id)
+        _ui.update { ui -> ui.copy(config = cfg, site = if (toSite && site != null) site.copy(engineId = id, model = null) else ui.site) }
+        knownModel = cfg.engineId to cfg.model.orEmpty()
         prewarm(cfg)
     }
 
@@ -1019,7 +1033,7 @@ class ReaderViewModel @Inject constructor(
         val cfg = _ui.value.config ?: return ""
         // The model too, for engines that have one: after a change in Settings this shows which one Start will use.
         // Only the model that belongs to this engine: after a switch it is never another engine's.
-        val model = knownModel?.takeIf { cfg.engineId.hasModel && it.first == cfg.engineId && it.second.isNotBlank() }?.second
+        val model = cfg.model?.takeIf { cfg.engineId.hasModel && it.isNotBlank() }
         val engine = cfg.engineId.uiName(context) + (model?.let { " ($it)" } ?: "")
         return engine + " · " + cfg.src.code.uppercase() + " → " + cfg.tgt.code.uppercase()
     }
@@ -1048,9 +1062,9 @@ class ReaderViewModel @Inject constructor(
             val adBlock = siteAdBlockOverride ?: site?.adBlockEnabled ?: s.adBlockDefault
             client.adBlockEnabled = adBlock
             // Keep the session's engine: a page load must not undo a pick made in the reader.
-            val engine = _ui.value.config?.engineId
+            val previous = _ui.value.config
             var cfg = withOverride(s.resolve(site).copy(seriesKey = Site.seriesKeyFor(site, url)), site)
-            if (engine != null) cfg = cfg.copy(engineId = engine)
+            if (previous != null) cfg = cfg.copy(engineId = previous.engineId, model = previous.model)
             _ui.update { it.copy(site = site, adBlockEnabled = adBlock, config = cfg) }
         }
     }
