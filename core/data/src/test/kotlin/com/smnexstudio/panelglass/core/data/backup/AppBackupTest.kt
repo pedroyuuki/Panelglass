@@ -7,6 +7,7 @@ import com.smnexstudio.panelglass.core.data.MemoryDataStore
 import com.smnexstudio.panelglass.core.data.db.PanelglassDb
 import com.smnexstudio.panelglass.core.data.prefs.SettingsRepository
 import com.smnexstudio.panelglass.core.model.EngineId
+import com.smnexstudio.panelglass.core.model.Folder
 import com.smnexstudio.panelglass.core.model.GlossaryEntry
 import com.smnexstudio.panelglass.core.model.Lang
 import com.smnexstudio.panelglass.core.model.Pronoun
@@ -87,7 +88,7 @@ class AppBackupTest {
         p.settings.setCustomBaseUrl("https://api.example.com/v1")
         val json = Json.parseToJsonElement(String(bytes(p, p.backup.create("1.0.0")))).jsonObject
         assertEquals(
-            setOf("format", "version", "createdAt", "appVersion", "sites", "glossary", "seriesNotes", "translationNotes"),
+            setOf("format", "version", "createdAt", "appVersion", "sites", "folders", "glossary", "seriesNotes", "translationNotes"),
             json.keys,
         )
         assertFalse("other settings stay out", "api.example.com" in json.toString() || "GEMINI" in json.toString())
@@ -185,5 +186,88 @@ class AppBackupTest {
     @Test fun theFileNameCarriesTheDay() {
         assertEquals("panelglass-backup-2026-11-18.json", AppBackup.fileName(java.time.LocalDate.of(2026, 11, 18)))
         assertEquals("panelglass-backup-2026-01-02.json", AppBackup.fileName(java.time.LocalDate.of(2026, 1, 2)))
+    }
+    private fun one(site: BackupSite, folders: List<String> = emptyList()) = BackupFile(sites = listOf(site), folders = folders)
+
+    @Test fun roundTripKeepsModelFolderAndProgress() = runBlocking {
+        val old = phone()
+        val folderId = old.db.folders().insert(Folder(name = "Isekai", sortOrder = 1, createdAt = 1))
+        old.db.sites().upsert(Site(
+            name = "A", url = "https://a.example/", model = "gemini-2.5-pro", folderId = folderId,
+            lastUrl = "https://x.com/c/9", lastTitle = "Ch 9", lastReadAt = 5000, lastAnchorKey = "k", lastAnchorOffset = 12f, lastScrollFraction = 0.5f,
+        ))
+        val file = old.backup.create("1")
+        assertEquals(listOf("Isekai"), file.folders)
+        val new = phone()
+        new.backup.restore(new.backup.read(ByteArrayInputStream(bytes(old, file))))
+        val s = new.db.sites().all().single()
+        assertEquals("gemini-2.5-pro", s.model)
+        assertEquals("https://x.com/c/9", s.lastUrl); assertEquals("Ch 9", s.lastTitle)
+        assertEquals(5000L, s.lastReadAt); assertEquals("k", s.lastAnchorKey)
+        assertEquals(12f, s.lastAnchorOffset); assertEquals(0.5f, s.lastScrollFraction)
+        val folder = new.db.folders().all().single()
+        assertEquals("Isekai", folder.name)
+        assertEquals(folder.id, s.folderId)
+    }
+
+    @Test fun restoreReusesFolderByNameIgnoringCase() = runBlocking {
+        val p = phone()
+        val existing = p.db.folders().insert(Folder(name = "isekai", sortOrder = 1, createdAt = 1))
+        p.backup.restore(one(BackupSite("A", "https://a.example/", folder = "Isekai"), listOf("Isekai")))
+        assertEquals(1, p.db.folders().all().size)
+        assertEquals(existing, p.db.sites().all().single().folderId)
+    }
+
+    @Test fun restoreReusesFolderIgnoringCaseOutsideAscii() = runBlocking {
+        val p = phone()
+        val existing = p.db.folders().insert(Folder(name = "ação", sortOrder = 1, createdAt = 1))
+        p.backup.restore(one(BackupSite("A", "https://a.example/", folder = "AÇÃO"), listOf("AÇÃO")))
+        assertEquals(1, p.db.folders().all().size)
+        assertEquals(existing, p.db.sites().all().single().folderId)
+    }
+
+    @Test fun restoreCreatesFolderMissingFromList() = runBlocking {
+        val p = phone()
+        p.backup.restore(one(BackupSite("A", "https://a.example/", folder = "Romance")))
+        val f = p.db.folders().all().single()
+        assertEquals("Romance", f.name)
+        assertEquals(f.id, p.db.sites().all().single().folderId)
+    }
+
+    @Test fun newerLocalProgressWins() = runBlocking {
+        val p = phone()
+        p.db.sites().upsert(Site(name = "A", url = "https://a.example/", lastUrl = "https://a.example/A", lastReadAt = 9000))
+        p.backup.restore(one(BackupSite("A", "https://a.example/", lastUrl = "https://a.example/B", lastReadAt = 5000)))
+        assertEquals("https://a.example/A", p.db.sites().all().single().lastUrl)
+        assertEquals(9000L, p.db.sites().all().single().lastReadAt)
+    }
+
+    @Test fun newerBackupProgressWins() = runBlocking {
+        val p = phone()
+        p.db.sites().upsert(Site(name = "A", url = "https://a.example/", lastUrl = "https://a.example/A", lastReadAt = 5000))
+        p.backup.restore(one(BackupSite("A", "https://a.example/", lastUrl = "https://a.example/B", lastReadAt = 9000)))
+        assertEquals("https://a.example/B", p.db.sites().all().single().lastUrl)
+        assertEquals(9000L, p.db.sites().all().single().lastReadAt)
+    }
+
+    @Test fun restoreOntoExistingSiteKeepsLocalFolderAndModelWhenBackupHasNone() = runBlocking {
+        val p = phone()
+        val folderId = p.db.folders().insert(Folder(name = "Mine", sortOrder = 1, createdAt = 1))
+        p.db.sites().upsert(Site(name = "A", url = "https://a.example/", model = "local-model", folderId = folderId, lastUrl = "https://a.example/A", lastReadAt = 9000))
+        p.backup.restore(one(BackupSite("A", "https://a.example/")))
+        val s = p.db.sites().all().single()
+        assertEquals(folderId, s.folderId)
+        assertEquals("local-model", s.model)
+        assertEquals("https://a.example/A", s.lastUrl)
+        assertEquals(9000L, s.lastReadAt)
+    }
+
+    @Test fun oldFileWithoutNewFieldsStillLoads() = runBlocking {
+        val p = phone()
+        val file = read(p, """{"format":"panelglass-backup","version":1,"sites":[{"name":"A","url":"https://a.example/","pinned":true}]}""")
+        assertTrue(file.folders.isEmpty())
+        p.backup.restore(file)
+        val s = p.db.sites().all().single()
+        assertTrue(s.favorite); assertNull(s.model); assertNull(s.folderId); assertNull(s.lastUrl)
     }
 }

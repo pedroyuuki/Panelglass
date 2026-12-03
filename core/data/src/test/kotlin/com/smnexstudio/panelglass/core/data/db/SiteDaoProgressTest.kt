@@ -87,6 +87,17 @@ class SiteDaoProgressTest {
         assertEquals(FolderNameProblem.BLANK, blank.reason)
     }
 
+    @Test fun folderNamesAreUniqueIgnoringCaseOutsideAscii() = runBlocking {
+        val folders = FolderRepository(db)
+        val id = folders.create("ação").getOrThrow()
+        val taken = folders.create("AÇÃO").exceptionOrNull() as FolderNameException
+        assertEquals(FolderNameProblem.TAKEN, taken.reason)
+        val other = folders.create("Romance").getOrThrow()
+        val renamed = folders.rename(other, "AÇÃO").exceptionOrNull() as FolderNameException
+        assertEquals(FolderNameProblem.TAKEN, renamed.reason)
+        assertTrue(folders.rename(id, "AÇÃO").isSuccess)
+    }
+
     @Test fun favoritesOrderByLastReadThenName() = runBlocking {
         add("B", readAt = 2000)
         add("A", readAt = 1000)

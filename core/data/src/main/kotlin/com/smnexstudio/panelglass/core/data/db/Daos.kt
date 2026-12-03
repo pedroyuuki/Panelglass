@@ -93,11 +93,14 @@ interface FolderDao {
     @Query("DELETE FROM folders WHERE id = :id")
     suspend fun delete(id: Long)
 
-    @Query("SELECT * FROM folders WHERE name = :name COLLATE NOCASE LIMIT 1")
-    suspend fun byName(name: String): Folder?
-
     @Query("SELECT COALESCE(MAX(sortOrder), 0) + 1 FROM folders")
     suspend fun nextSortOrder(): Int
+}
+
+/** The folder named [name], ignoring case in every script (SQLite's NOCASE folds only ASCII, so "AÇÃO" and "ação" differ there). */
+suspend fun FolderDao.byName(name: String): Folder? {
+    val key = name.lowercase()
+    return all().firstOrNull { it.name.lowercase() == key }
 }
 
 @Dao

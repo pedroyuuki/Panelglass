@@ -4,6 +4,7 @@ import androidx.room.withTransaction
 import com.smnexstudio.panelglass.core.data.db.PanelglassDb
 import com.smnexstudio.panelglass.core.data.prefs.SettingsRepository
 import com.smnexstudio.panelglass.core.model.EngineId
+import com.smnexstudio.panelglass.core.model.Folder
 import com.smnexstudio.panelglass.core.model.GlossaryEntry
 import com.smnexstudio.panelglass.core.model.Lang
 import com.smnexstudio.panelglass.core.model.Pronoun
@@ -33,6 +34,8 @@ data class BackupFile(
     val createdAt: Long = 0,
     val appVersion: String = "",
     val sites: List<BackupSite> = emptyList(),
+    /** The library's folders by name, in their order. */
+    val folders: List<String> = emptyList(),
     val glossary: List<BackupTerm> = emptyList(),
     val seriesNotes: List<BackupNotes> = emptyList(),
     /** Settings › Languages & notes › Translation notes; null in a file that has none. */
@@ -55,6 +58,15 @@ data class BackupSite(
     val engineId: String? = null,
     val adBlockEnabled: Boolean = true,
     val autoTranslate: Boolean = false,
+    val model: String? = null,
+    /** The name of the folder the site is in; null at the library root. */
+    val folder: String? = null,
+    val lastUrl: String? = null,
+    val lastTitle: String? = null,
+    val lastReadAt: Long? = null,
+    val lastAnchorKey: String? = null,
+    val lastAnchorOffset: Float? = null,
+    val lastScrollFraction: Float? = null,
 )
 
 @Serializable
@@ -85,16 +97,26 @@ class AppBackup @Inject constructor(
     internal var now: () -> Long = System::currentTimeMillis
 
     /** Everything a backup holds, as it is now. */
-    suspend fun create(appVersion: String): BackupFile = BackupFile(
+    suspend fun create(appVersion: String): BackupFile {
+        val folderList = db.folders().all().sortedWith(compareBy({ it.sortOrder }, { it.id }))
+        val folderNames = folderList.associate { it.id to it.name }
+        return BackupFile(
         createdAt = now(),
         appVersion = appVersion,
         sites = db.sites().all().sortedBy { it.sortOrder }.map { s ->
-            BackupSite(s.name, s.url, s.favorite, s.sortOrder, s.sourceLang?.name, s.targetLang?.name, s.engineId?.name, s.adBlockEnabled, s.autoTranslate)
+            BackupSite(
+                s.name, s.url, s.favorite, s.sortOrder, s.sourceLang?.name, s.targetLang?.name, s.engineId?.name, s.adBlockEnabled, s.autoTranslate,
+                model = s.model, folder = s.folderId?.let { folderNames[it] },
+                lastUrl = s.lastUrl, lastTitle = s.lastTitle, lastReadAt = s.lastReadAt, lastAnchorKey = s.lastAnchorKey,
+                lastAnchorOffset = s.lastAnchorOffset, lastScrollFraction = s.lastScrollFraction,
+            )
         },
+        folders = folderList.map { it.name },
         glossary = db.glossary().all().map { BackupTerm(it.seriesKey, it.source, it.target, it.pronoun?.name) },
         seriesNotes = db.seriesNotes().all().map { BackupNotes(it.seriesKey, it.notes) },
         translationNotes = settings.current().translationNotes,
-    )
+        )
+    }
 
     fun write(backup: BackupFile, out: OutputStream) {
         out.write(JSON.encodeToString(BackupFile.serializer(), backup).toByteArray(Charsets.UTF_8))
@@ -138,6 +160,15 @@ class AppBackup @Inject constructor(
         var terms = 0
         val series = HashSet<String>()
         db.withTransaction {
+            val folderIds = db.folders().all().associate { it.name.lowercase() to it.id }.toMutableMap()
+            // Matched by name ignoring case in Kotlin: SQLite's NOCASE folds only ASCII.
+            suspend fun folderId(name: String?): Long? {
+                val clean = name?.trim()?.take(MAX_NAME_CHARS)?.ifEmpty { null } ?: return null
+                return folderIds.getOrPut(clean.lowercase()) {
+                    db.folders().insert(Folder(name = clean, sortOrder = db.folders().nextSortOrder(), createdAt = System.currentTimeMillis()))
+                }
+            }
+            for (name in backup.folders) folderId(name)
             val saved = db.sites().all().associateBy { addressKey(it.url) }.toMutableMap()
             var order = db.sites().nextSortOrder()
             for (b in backup.sites.sortedBy { it.sortOrder }) {
@@ -151,13 +182,30 @@ class AppBackup @Inject constructor(
                     engineId = enumOrNull<EngineId>(b.engineId)?.takeIf { it.offered },
                     adBlockEnabled = b.adBlockEnabled,
                     autoTranslate = b.autoTranslate,
+                    model = b.model?.trim()?.take(MAX_NAME_CHARS)?.ifEmpty { null },
+                    folderId = folderId(b.folder),
+                )
+                // Progress counts only with a usable address; the newer reading wins (no reading counts as 0).
+                val lastUrl = b.lastUrl?.let { WebUrl.https(it) }?.takeIf { it.length <= MAX_URL_CHARS }
+                val progress = if (lastUrl == null) site else site.copy(
+                    lastUrl = lastUrl, lastTitle = b.lastTitle?.take(MAX_NAME_CHARS), lastReadAt = b.lastReadAt,
+                    lastAnchorKey = b.lastAnchorKey?.take(MAX_URL_CHARS), lastAnchorOffset = b.lastAnchorOffset, lastScrollFraction = b.lastScrollFraction,
                 )
                 val key = addressKey(url)
                 val old = saved[key]
                 if (old != null) {
-                    db.sites().update(site.copy(id = old.id, sortOrder = old.sortOrder, iconUrl = old.iconUrl))
+                    val newer = lastUrl != null && (b.lastReadAt ?: 0) > (old.lastReadAt ?: 0)
+                    db.sites().update(
+                        (if (newer) progress else site.copy(
+                            lastUrl = old.lastUrl, lastTitle = old.lastTitle, lastReadAt = old.lastReadAt, lastAnchorKey = old.lastAnchorKey,
+                            lastAnchorOffset = old.lastAnchorOffset, lastScrollFraction = old.lastScrollFraction,
+                        )).copy(
+                            id = old.id, sortOrder = old.sortOrder, iconUrl = old.iconUrl,
+                            model = site.model ?: old.model, folderId = site.folderId ?: old.folderId,
+                        ),
+                    )
                 } else {
-                    val new = site.copy(sortOrder = order++)
+                    val new = progress.copy(sortOrder = order++)
                     saved[key] = new.copy(id = db.sites().upsert(new))
                 }
                 sites++

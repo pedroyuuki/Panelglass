@@ -1,6 +1,7 @@
 package com.smnexstudio.panelglass.core.data.repo
 
 import com.smnexstudio.panelglass.core.data.db.PanelglassDb
+import com.smnexstudio.panelglass.core.data.db.byName
 import androidx.room.withTransaction
 import com.smnexstudio.panelglass.core.model.EngineId
 import com.smnexstudio.panelglass.core.model.Folder
