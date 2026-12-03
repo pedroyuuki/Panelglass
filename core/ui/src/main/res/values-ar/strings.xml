@@ -24,6 +24,7 @@
     <string name="cd_site_settings">الإعدادات</string>
 
     <string name="nav_sites">المواقع</string>
+    <string name="nav_favorites">المفضّلة</string>
     <string name="nav_history">السجلّ</string>
     <string name="nav_settings">الإعدادات</string>
 
@@ -65,6 +66,7 @@
 
     <string name="history_title">السجلّ</string>
     <string name="history_empty">ستظهر هنا الصفحات التي تقرؤها.</string>
+    <string name="favorites_empty">اضغط على ⭐ في أي موقع ليظهر هنا.</string>
 
     <string name="reader_adblock_on">حظر الإعلانات مفعّل</string>
     <string name="reader_adblock_off">حظر الإعلانات متوقف</string>

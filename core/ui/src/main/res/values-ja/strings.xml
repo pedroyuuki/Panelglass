@@ -24,6 +24,7 @@
     <string name="cd_site_settings">設定</string>
 
     <string name="nav_sites">サイト</string>
+    <string name="nav_favorites">お気に入り</string>
     <string name="nav_history">履歴</string>
     <string name="nav_settings">設定</string>
 
@@ -65,6 +66,7 @@
 
     <string name="history_title">履歴</string>
     <string name="history_empty">読んだページがここに表示されます。</string>
+    <string name="favorites_empty">サイトの ⭐ をタップすると、ここに表示されます。</string>
 
     <string name="reader_adblock_on">広告ブロック オン</string>
     <string name="reader_adblock_off">広告ブロック オフ</string>

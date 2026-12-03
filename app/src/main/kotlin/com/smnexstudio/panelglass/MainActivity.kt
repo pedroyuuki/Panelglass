@@ -27,6 +27,7 @@ import androidx.compose.material.icons.automirrored.filled.ViewList
 import androidx.compose.material.icons.filled.AutoStories
 import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material.icons.filled.Star
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
@@ -54,6 +55,7 @@ import com.smnexstudio.panelglass.core.ui.NavTab
 import com.smnexstudio.panelglass.core.ui.PillNavBar
 import com.smnexstudio.panelglass.feature.browser.ReaderScreen
 import com.smnexstudio.panelglass.feature.browser.ReaderWarmup
+import com.smnexstudio.panelglass.feature.library.FavoritesScreen
 import com.smnexstudio.panelglass.feature.library.HistoryScreen
 import com.smnexstudio.panelglass.feature.library.LibraryScreen
 import com.smnexstudio.panelglass.feature.settings.SettingsScreen
@@ -226,6 +228,7 @@ private const val ASKING_NOTIFICATIONS = "askingNotifications"
 
 private object Routes {
     const val SITES = "sites"
+    const val FAVORITES = "favorites"
     const val HISTORY = "history"
     const val STUDIO = "studio"
     const val STUDIO_MANGA = "studio/manga/{id}"
@@ -291,6 +294,7 @@ private fun PanelglassMain(startUrl: String? = null, startEngine: String? = null
     val wide = widthClass().wide
     val tabs = listOf(
         NavTab(Routes.SITES, stringResource(UiR.string.nav_sites), Icons.AutoMirrored.Filled.ViewList),
+        NavTab(Routes.FAVORITES, stringResource(UiR.string.nav_favorites), Icons.Filled.Star),
         NavTab(Routes.HISTORY, stringResource(UiR.string.nav_history), Icons.Filled.History),
         NavTab(Routes.STUDIO, stringResource(UiR.string.nav_studio), Icons.Filled.AutoStories),
         NavTab("settings", stringResource(UiR.string.nav_settings), Icons.Filled.Settings),
@@ -342,6 +346,11 @@ private fun PanelglassMain(startUrl: String? = null, startEngine: String? = null
                             onOpen = { nav.navigate(Routes.reader(it)) },
                             onOpenSite = { site -> nav.navigate(Routes.reader(site.lastUrl ?: site.url, siteId = site.id)) },
                         )
+                    }
+                }
+                composable(Routes.FAVORITES) {
+                    Column(tabPadding) {
+                        FavoritesScreen(onOpenSite = { site -> nav.navigate(Routes.reader(site.lastUrl ?: site.url, siteId = site.id)) })
                     }
                 }
                 composable(Routes.HISTORY) { Column(tabPadding) { HistoryScreen(onOpen = { nav.navigate(Routes.reader(it)) }) } }

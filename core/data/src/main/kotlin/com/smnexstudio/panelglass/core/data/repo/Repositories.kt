@@ -20,6 +20,9 @@ import javax.inject.Singleton
 class SiteRepository @Inject constructor(private val db: PanelglassDb) {
     val sites: Flow<List<Site>> = db.sites().observeAll()
 
+    /** The favorites, the one read most recently first; those never read follow, by name. */
+    val favorites: Flow<List<Site>> = db.sites().observeFavorites()
+
     suspend fun byId(id: Long): Site? = db.sites().byId(id)
 
     /** The site that owns [url] ([Site.bestMatch]: host, then the longest saved path), so per-site settings apply while browsing. */

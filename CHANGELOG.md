@@ -9,6 +9,7 @@ workflow publishes the version's section as the GitHub Release notes.
 
 ### Added
 
+- **A Favorites tab.** The sites you starred are one tap away in their own tab, the one you read most recently first.
 - **Continue where you stopped.** The reader remembers the chapter and the spot you reached on each site opened from the library, and takes you back there (the image you were on, or the same distance down the page) with a short "Continuing where you left off" note.
 - **Folders for your sites.** Group sites in folders: hold a site to lift it and drop it on a folder (or on "Remove from folder" when inside one), or use "Folder" in the site settings. Hold a folder to rename or delete it; the search looks inside every folder.
 

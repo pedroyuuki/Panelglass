@@ -24,6 +24,7 @@
     <string name="cd_site_settings">Setelan</string>
 
     <string name="nav_sites">Situs</string>
+    <string name="nav_favorites">Favorit</string>
     <string name="nav_history">Riwayat</string>
     <string name="nav_settings">Setelan</string>
 
@@ -65,6 +66,7 @@
 
     <string name="history_title">Riwayat</string>
     <string name="history_empty">Halaman yang Anda baca akan muncul di sini.</string>
+    <string name="favorites_empty">Ketuk ⭐ pada sebuah situs agar muncul di sini.</string>
 
     <string name="reader_adblock_on">Pemblokir iklan aktif</string>
     <string name="reader_adblock_off">Pemblokir iklan nonaktif</string>

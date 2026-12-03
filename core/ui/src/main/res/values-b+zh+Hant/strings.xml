@@ -24,6 +24,7 @@
     <string name="cd_site_settings">設定</string>
 
     <string name="nav_sites">網站</string>
+    <string name="nav_favorites">收藏</string>
     <string name="nav_history">記錄</string>
     <string name="nav_settings">設定</string>
 
@@ -65,6 +66,7 @@
 
     <string name="history_title">記錄</string>
     <string name="history_empty">你讀過的頁面會顯示在這裡。</string>
+    <string name="favorites_empty">點按網站上的 ⭐，它就會顯示在這裡。</string>
 
     <string name="reader_adblock_on">廣告封鎖已開啟</string>
     <string name="reader_adblock_off">廣告封鎖已關閉</string>

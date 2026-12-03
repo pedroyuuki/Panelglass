@@ -24,6 +24,7 @@
     <string name="cd_site_settings">การตั้งค่า</string>
 
     <string name="nav_sites">เว็บไซต์</string>
+    <string name="nav_favorites">รายการโปรด</string>
     <string name="nav_history">ประวัติ</string>
     <string name="nav_settings">การตั้งค่า</string>
 
@@ -65,6 +66,7 @@
 
     <string name="history_title">ประวัติ</string>
     <string name="history_empty">หน้าที่คุณอ่านจะแสดงที่นี่</string>
+    <string name="favorites_empty">แตะ ⭐ ของเว็บไซต์เพื่อให้แสดงที่นี่</string>
 
     <string name="reader_adblock_on">เปิดการบล็อกโฆษณาอยู่</string>
     <string name="reader_adblock_off">ปิดการบล็อกโฆษณาอยู่</string>

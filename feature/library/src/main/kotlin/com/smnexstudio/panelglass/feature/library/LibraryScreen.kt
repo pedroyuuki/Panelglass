@@ -255,21 +255,30 @@ fun LibraryScreen(
         adding = false
     }
 
-    configuring?.let { site ->
-        ModalBottomSheet(onDismissRequest = { configuring = null }, containerColor = Tokens.Card) {
-            SiteConfigSheet(
-                site = site,
-                settings = settings,
-                keys = keys,
-                choices = choices,
-                folders = folders,
-                onMoveToFolder = { vm.moveToFolder(site.id, it) },
-                onLoadModels = vm::loadModels,
-                onSave = { vm.saveFromSheet(it); configuring = null },
-                onRestart = { vm.restartReading(site); configuring = null },
-                onDelete = { vm.delete(site); configuring = null },
-            )
-        }
+    configuring?.let { site -> SiteSettingsSheet(site, vm, onDismiss = { configuring = null }) }
+}
+
+/** The per-site settings in a bottom sheet, wired to [vm]; shared by the Sites and Favorites screens. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+internal fun SiteSettingsSheet(site: Site, vm: LibraryViewModel, onDismiss: () -> Unit) {
+    val settings by vm.settings.collectAsStateWithLifecycle()
+    val keys by vm.keys.collectAsStateWithLifecycle()
+    val choices by vm.modelChoices.collectAsStateWithLifecycle()
+    val folders by vm.folders.collectAsStateWithLifecycle()
+    ModalBottomSheet(onDismissRequest = onDismiss, containerColor = Tokens.Card) {
+        SiteConfigSheet(
+            site = site,
+            settings = settings,
+            keys = keys,
+            choices = choices,
+            folders = folders,
+            onMoveToFolder = { vm.moveToFolder(site.id, it) },
+            onLoadModels = vm::loadModels,
+            onSave = { vm.saveFromSheet(it); onDismiss() },
+            onRestart = { vm.restartReading(site); onDismiss() },
+            onDelete = { vm.delete(site); onDismiss() },
+        )
     }
 }
 

@@ -24,6 +24,7 @@
     <string name="cd_site_settings">Einstellungen</string>
 
     <string name="nav_sites">Websites</string>
+    <string name="nav_favorites">Favoriten</string>
     <string name="nav_history">Verlauf</string>
     <string name="nav_settings">Einstellungen</string>
 
@@ -65,6 +66,7 @@
 
     <string name="history_title">Verlauf</string>
     <string name="history_empty">Gelesene Seiten erscheinen hier.</string>
+    <string name="favorites_empty">Tippe bei einer Website auf das ⭐, damit sie hier erscheint.</string>
 
     <string name="reader_adblock_on">Werbeblocker an</string>
     <string name="reader_adblock_off">Werbeblocker aus</string>

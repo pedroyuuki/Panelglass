@@ -24,6 +24,7 @@
     <string name="cd_site_settings">Ajustes</string>
 
     <string name="nav_sites">Sitios</string>
+    <string name="nav_favorites">Favoritos</string>
     <string name="nav_history">Historial</string>
     <string name="nav_settings">Ajustes</string>
 
@@ -65,6 +66,7 @@
 
     <string name="history_title">Historial</string>
     <string name="history_empty">Las páginas que leas aparecerán aquí.</string>
+    <string name="favorites_empty">Toca la ⭐ de un sitio para que aparezca aquí.</string>
 
     <string name="reader_adblock_on">Bloqueo de anuncios activado</string>
     <string name="reader_adblock_off">Bloqueo de anuncios desactivado</string>

@@ -24,6 +24,7 @@
     <string name="cd_site_settings">Paramètres</string>
 
     <string name="nav_sites">Sites</string>
+    <string name="nav_favorites">Favoris</string>
     <string name="nav_history">Historique</string>
     <string name="nav_settings">Paramètres</string>
 
@@ -65,6 +66,7 @@
 
     <string name="history_title">Historique</string>
     <string name="history_empty">Les pages que vous lisez apparaissent ici.</string>
+    <string name="favorites_empty">Touchez le ⭐ d’un site pour le voir apparaître ici.</string>
 
     <string name="reader_adblock_on">Blocage des pubs activé</string>
     <string name="reader_adblock_off">Blocage des pubs désactivé</string>

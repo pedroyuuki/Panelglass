@@ -24,6 +24,7 @@
     <string name="cd_site_settings">सेटिंग</string>
 
     <string name="nav_sites">साइटें</string>
+    <string name="nav_favorites">पसंदीदा</string>
     <string name="nav_history">इतिहास</string>
     <string name="nav_settings">सेटिंग</string>
 
@@ -65,6 +66,7 @@
 
     <string name="history_title">इतिहास</string>
     <string name="history_empty">आपके पढ़े गए पेज यहां दिखेंगे।</string>
+    <string name="favorites_empty">किसी साइट के ⭐ पर टैप करें, वह यहाँ दिखाई देगी।</string>
 
     <string name="reader_adblock_on">विज्ञापन ब्लॉक करना चालू है</string>
     <string name="reader_adblock_off">विज्ञापन ब्लॉक करना बंद है</string>

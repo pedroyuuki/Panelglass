@@ -24,6 +24,7 @@
     <string name="cd_site_settings">Cài đặt</string>
 
     <string name="nav_sites">Trang web</string>
+    <string name="nav_favorites">Yêu thích</string>
     <string name="nav_history">Lịch sử</string>
     <string name="nav_settings">Cài đặt</string>
 
@@ -65,6 +66,7 @@
 
     <string name="history_title">Lịch sử</string>
     <string name="history_empty">Các trang bạn đã đọc sẽ hiển thị ở đây.</string>
+    <string name="favorites_empty">Chạm vào ⭐ của một trang để nó xuất hiện ở đây.</string>
 
     <string name="reader_adblock_on">Đang bật chặn quảng cáo</string>
     <string name="reader_adblock_off">Đang tắt chặn quảng cáo</string>

@@ -24,6 +24,7 @@
     <string name="cd_site_settings">设置</string>
 
     <string name="nav_sites">网站</string>
+    <string name="nav_favorites">收藏</string>
     <string name="nav_history">历史</string>
     <string name="nav_settings">设置</string>
 
@@ -65,6 +66,7 @@
 
     <string name="history_title">历史</string>
     <string name="history_empty">你读过的页面会显示在这里。</string>
+    <string name="favorites_empty">点按网站上的 ⭐，它就会显示在这里。</string>
 
     <string name="reader_adblock_on">广告拦截已开启</string>
     <string name="reader_adblock_off">广告拦截已关闭</string>

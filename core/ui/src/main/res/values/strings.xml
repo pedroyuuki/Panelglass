@@ -32,6 +32,7 @@
 
     <!-- Navigation -->
     <string name="nav_sites">Sites</string>
+    <string name="nav_favorites">Favorites</string>
     <string name="nav_history">History</string>
     <string name="nav_settings">Settings</string>
 
@@ -78,6 +79,7 @@
     <!-- History -->
     <string name="history_title">History</string>
     <string name="history_empty">Pages you read appear here.</string>
+    <string name="favorites_empty">Tap the ⭐ on a site to see it here.</string>
 
     <!-- Reader -->
     <string name="reader_adblock_on">Ad blocking on</string>

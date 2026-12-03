@@ -24,6 +24,7 @@
     <string name="cd_site_settings">Настройки</string>
 
     <string name="nav_sites">Сайты</string>
+    <string name="nav_favorites">Избранное</string>
     <string name="nav_history">История</string>
     <string name="nav_settings">Настройки</string>
 
@@ -65,6 +66,7 @@
 
     <string name="history_title">История</string>
     <string name="history_empty">Здесь появятся прочитанные страницы.</string>
+    <string name="favorites_empty">Нажмите ⭐ у сайта, и он появится здесь.</string>
 
     <string name="reader_adblock_on">Блокировка рекламы включена</string>
     <string name="reader_adblock_off">Блокировка рекламы выключена</string>
