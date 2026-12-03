@@ -50,7 +50,7 @@ class LibraryViewModel @Inject constructor(
 
     fun update(site: Site) = viewModelScope.launch { sites.update(site) }
     fun delete(site: Site) = viewModelScope.launch { sites.delete(site) }
-    fun togglePin(site: Site) = viewModelScope.launch { sites.setPinned(site, !site.pinned) }
+    fun togglePin(site: Site) = viewModelScope.launch { sites.setFavorite(site, !site.favorite) }
     fun deleteHistory(entry: HistoryEntry) = viewModelScope.launch { history.delete(entry) }
     fun clearHistory() = viewModelScope.launch { history.clear() }
 }

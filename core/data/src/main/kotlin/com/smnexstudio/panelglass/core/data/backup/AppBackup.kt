@@ -89,7 +89,7 @@ class AppBackup @Inject constructor(
         createdAt = now(),
         appVersion = appVersion,
         sites = db.sites().all().sortedBy { it.sortOrder }.map { s ->
-            BackupSite(s.name, s.url, s.pinned, s.sortOrder, s.sourceLang?.name, s.targetLang?.name, s.engineId?.name, s.adBlockEnabled, s.autoTranslate)
+            BackupSite(s.name, s.url, s.favorite, s.sortOrder, s.sourceLang?.name, s.targetLang?.name, s.engineId?.name, s.adBlockEnabled, s.autoTranslate)
         },
         glossary = db.glossary().all().map { BackupTerm(it.seriesKey, it.source, it.target, it.pronoun?.name) },
         seriesNotes = db.seriesNotes().all().map { BackupNotes(it.seriesKey, it.notes) },
@@ -145,7 +145,7 @@ class AppBackup @Inject constructor(
                 val site = Site(
                     name = b.name.trim().take(MAX_NAME_CHARS).ifEmpty { Site.hostOf(url) },
                     url = url,
-                    pinned = b.pinned,
+                    favorite = b.pinned,
                     sourceLang = enumOrNull<Lang>(b.sourceLang),
                     targetLang = enumOrNull<Lang>(b.targetLang),
                     engineId = enumOrNull<EngineId>(b.engineId)?.takeIf { it.offered },

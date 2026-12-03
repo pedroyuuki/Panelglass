@@ -56,7 +56,7 @@ class AppBackupTest {
 
     @Test fun aBackupRoundTripsSitesGlossariesAndNotes() = runBlocking {
         val old = phone()
-        old.db.sites().upsert(Site(name = "Reader One", url = "https://one.example/series/", pinned = true, sortOrder = 1, sourceLang = Lang.KO, engineId = EngineId.GEMINI, autoTranslate = true))
+        old.db.sites().upsert(Site(name = "Reader One", url = "https://one.example/series/", favorite = true, sortOrder = 1, sourceLang = Lang.KO, engineId = EngineId.GEMINI, autoTranslate = true))
         old.db.sites().upsert(Site(name = "Reader Two", url = "https://two.example/", sortOrder = 2, adBlockEnabled = false))
         old.db.glossary().upsert(GlossaryEntry(seriesKey = "one.example/series", source = "ミナ", target = "Mina", pronoun = Pronoun.SHE))
         old.db.seriesNotes().put(SeriesNotes("one.example/series", "Mina is the narrator."))
@@ -71,7 +71,7 @@ class AppBackupTest {
         assertEquals(listOf("Reader One", "Reader Two"), sites.map { it.name })
         with(sites[0]) {
             assertEquals("https://one.example/series/", url)
-            assertTrue(pinned); assertTrue(autoTranslate)
+            assertTrue(favorite); assertTrue(autoTranslate)
             assertEquals(Lang.KO, sourceLang); assertEquals(EngineId.GEMINI, engineId)
         }
         assertFalse(sites[1].adBlockEnabled)
@@ -108,7 +108,7 @@ class AppBackupTest {
         assertEquals(listOf("New name", "Only here", "Brand new"), sites.map { it.name })
         assertEquals(keptId, sites[0].id)
         assertEquals("keeps its place", 1, sites[0].sortOrder)
-        assertTrue(sites[0].pinned)
+        assertTrue(sites[0].favorite)
     }
 
     @Test fun addressesMustBecomeHttpsAndUnknownChoicesFallBack() = runBlocking {

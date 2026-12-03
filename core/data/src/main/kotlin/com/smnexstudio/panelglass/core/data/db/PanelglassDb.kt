@@ -7,6 +7,7 @@ import androidx.room.migration.Migration
 import androidx.sqlite.db.SupportSQLiteDatabase
 import com.smnexstudio.panelglass.core.model.Bubble
 import com.smnexstudio.panelglass.core.model.Chapter
+import com.smnexstudio.panelglass.core.model.Folder
 import com.smnexstudio.panelglass.core.model.GlossaryEntry
 import com.smnexstudio.panelglass.core.model.HistoryEntry
 import com.smnexstudio.panelglass.core.model.Manga
@@ -19,14 +20,15 @@ import com.smnexstudio.panelglass.core.model.UserFont
 @Database(
     entities = [
         Site::class, SfxCacheEntry::class, GlossaryEntry::class, HistoryEntry::class,
-        Manga::class, Chapter::class, StudioPage::class, Bubble::class, UserFont::class, SeriesNotes::class,
+        Manga::class, Chapter::class, StudioPage::class, Bubble::class, UserFont::class, SeriesNotes::class, Folder::class,
     ],
-    version = 5,
+    version = 6,
     exportSchema = false,
 )
 @TypeConverters(StudioConverters::class)
 abstract class PanelglassDb : RoomDatabase() {
     abstract fun sites(): SiteDao
+    abstract fun folders(): FolderDao
     abstract fun sfxCache(): SfxCacheDao
     abstract fun glossary(): GlossaryDao
     abstract fun seriesNotes(): SeriesNotesDao
@@ -36,7 +38,7 @@ abstract class PanelglassDb : RoomDatabase() {
 
     companion object {
         /** Every migration, in order. A version without a path here is rebuilt empty (`fallbackToDestructiveMigration`). */
-        val MIGRATIONS: Array<Migration> get() = arrayOf(MIGRATION_3_4, MIGRATION_4_5)
+        val MIGRATIONS: Array<Migration> get() = arrayOf(MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6)
     }
 }
 
@@ -65,5 +67,24 @@ val MIGRATION_4_5 = object : Migration(4, 5) {
     override fun migrate(db: SupportSQLiteDatabase) {
         db.execSQL("ALTER TABLE `glossary` ADD COLUMN `pronoun` TEXT")
         db.execSQL("CREATE TABLE IF NOT EXISTS `series_notes` (`seriesKey` TEXT NOT NULL, `notes` TEXT NOT NULL, PRIMARY KEY(`seriesKey`))")
+    }
+}
+
+/**
+ * 5 → 6: sites gain a folder, a per-site model and where the user stopped reading; `folders` is new. Every added
+ * column is nullable with no default, as Room generates it; the SQL is Room's own (from the generated
+ * `PanelglassDb_Impl`).
+ */
+val MIGRATION_5_6 = object : Migration(5, 6) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL("ALTER TABLE `sites` ADD COLUMN `model` TEXT")
+        db.execSQL("ALTER TABLE `sites` ADD COLUMN `folderId` INTEGER")
+        db.execSQL("ALTER TABLE `sites` ADD COLUMN `lastUrl` TEXT")
+        db.execSQL("ALTER TABLE `sites` ADD COLUMN `lastTitle` TEXT")
+        db.execSQL("ALTER TABLE `sites` ADD COLUMN `lastReadAt` INTEGER")
+        db.execSQL("ALTER TABLE `sites` ADD COLUMN `lastAnchorKey` TEXT")
+        db.execSQL("ALTER TABLE `sites` ADD COLUMN `lastAnchorOffset` REAL")
+        db.execSQL("ALTER TABLE `sites` ADD COLUMN `lastScrollFraction` REAL")
+        db.execSQL("CREATE TABLE IF NOT EXISTS `folders` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `name` TEXT NOT NULL, `sortOrder` INTEGER NOT NULL, `createdAt` INTEGER NOT NULL)")
     }
 }

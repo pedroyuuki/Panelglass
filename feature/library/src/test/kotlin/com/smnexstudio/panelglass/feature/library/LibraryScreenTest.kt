@@ -174,7 +174,7 @@ class LibraryScreenTest {
         library()
         waitFor("Inkwell")
         compose.onNodeWithContentDescription(s(UiR.string.cd_pin)).tap()
-        eventually { saved().single().pinned }
+        eventually { saved().single().favorite }
         waitFor(s(UiR.string.library_pinned))
         compose.onNodeWithContentDescription(s(UiR.string.cd_unpin)).assertExists()
     }

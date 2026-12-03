@@ -86,8 +86,8 @@ fun LibraryScreen(
     var opening by remember { mutableStateOf<Site?>(null) }
 
     val filtered = if (query.isBlank()) sites else sites.filter { it.name.contains(query, true) || it.host.contains(query, true) }
-    val pinned = filtered.filter { it.pinned }
-    val rest = filtered.filter { !it.pinned }
+    val pinned = filtered.filter { it.favorite }
+    val rest = filtered.filter { !it.favorite }
 
     Column(Modifier.fillMaxSize().themeBackground(theme)) {
         when (theme) {
@@ -231,7 +231,7 @@ private fun SiteCard(site: Site, onOpen: () -> Unit, onLong: () -> Unit, onPin: 
                 overflow = TextOverflow.Ellipsis,
             )
         }
-        if (theme == com.smnexstudio.panelglass.core.model.AppTheme.PAPER_INK && site.pinned) {
+        if (theme == com.smnexstudio.panelglass.core.model.AppTheme.PAPER_INK && site.favorite) {
             Box(
                 Modifier
                     .padding(end = 4.dp)
@@ -242,10 +242,10 @@ private fun SiteCard(site: Site, onOpen: () -> Unit, onLong: () -> Unit, onPin: 
         }
         IconButton(onClick = onPin, modifier = Modifier.size(40.dp)) {
             Icon(
-                if (site.pinned) Icons.Filled.PushPin else Icons.Outlined.PushPin,
-                contentDescription = stringResource(if (site.pinned) UiR.string.cd_unpin else UiR.string.cd_pin),
+                if (site.favorite) Icons.Filled.PushPin else Icons.Outlined.PushPin,
+                contentDescription = stringResource(if (site.favorite) UiR.string.cd_unpin else UiR.string.cd_pin),
                 modifier = Modifier.size(20.dp),
-                tint = if (site.pinned) {
+                tint = if (site.favorite) {
                     if (theme == com.smnexstudio.panelglass.core.model.AppTheme.PAPER_INK) Color(0xFF3A4562) else Tokens.Orange
                 } else Tokens.InkFaint,
             )
@@ -378,7 +378,7 @@ fun SiteConfigSheet(
         }
         SectionLabel(stringResource(UiR.string.section_browsing), inset = 0.dp)
         TokenCard {
-            ToggleCardRow(stringResource(UiR.string.site_pin_to_top), draft.pinned) { draft = draft.copy(pinned = it) }
+            ToggleCardRow(stringResource(UiR.string.site_pin_to_top), draft.favorite) { draft = draft.copy(favorite = it) }
             CardDivider()
             ToggleCardRow(stringResource(UiR.string.block_ads), draft.adBlockEnabled) { draft = draft.copy(adBlockEnabled = it) }
         }

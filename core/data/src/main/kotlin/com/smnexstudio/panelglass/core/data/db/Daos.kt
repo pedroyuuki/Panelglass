@@ -7,6 +7,8 @@ import androidx.room.OnConflictStrategy
 import androidx.room.Query
 import androidx.room.Transaction
 import androidx.room.Update
+import com.smnexstudio.panelglass.core.model.EngineId
+import com.smnexstudio.panelglass.core.model.Folder
 import com.smnexstudio.panelglass.core.model.GlossaryEntry
 import com.smnexstudio.panelglass.core.model.HistoryEntry
 import com.smnexstudio.panelglass.core.model.SeriesNotes
@@ -19,8 +21,12 @@ data class GlossarySummary(val series: Int, val terms: Int)
 
 @Dao
 interface SiteDao {
-    @Query("SELECT * FROM sites ORDER BY pinned DESC, sortOrder ASC, name COLLATE NOCASE ASC")
+    @Query("SELECT * FROM sites ORDER BY sortOrder ASC, name COLLATE NOCASE ASC")
     fun observeAll(): Flow<List<Site>>
+
+    /** The favorites, the one read most recently first; those never read follow, by name. */
+    @Query("SELECT * FROM sites WHERE pinned = 1 ORDER BY lastReadAt IS NULL, lastReadAt DESC, name COLLATE NOCASE ASC")
+    fun observeFavorites(): Flow<List<Site>>
 
     @Query("SELECT * FROM sites WHERE id = :id")
     suspend fun byId(id: Long): Site?
@@ -38,6 +44,59 @@ interface SiteDao {
     suspend fun delete(site: Site)
 
     @Query("SELECT COALESCE(MAX(sortOrder), 0) + 1 FROM sites")
+    suspend fun nextSortOrder(): Int
+
+    // Partial updates: a full-row update from a stale copy would overwrite what changed meanwhile (the reader saves
+    // progress while the library edits the same site).
+    @Query("UPDATE sites SET pinned = :favorite WHERE id = :id")
+    suspend fun setFavorite(id: Long, favorite: Boolean)
+
+    @Query("UPDATE sites SET folderId = :folderId WHERE id = :id")
+    suspend fun setFolder(id: Long, folderId: Long?)
+
+    @Query(
+        "UPDATE sites SET lastUrl = :url, lastTitle = :title, lastReadAt = :readAt, lastAnchorKey = :anchorKey, " +
+            "lastAnchorOffset = :anchorOffset, lastScrollFraction = :scrollFraction WHERE id = :id",
+    )
+    suspend fun saveProgress(
+        id: Long, url: String, title: String, readAt: Long,
+        anchorKey: String?, anchorOffset: Float?, scrollFraction: Float?,
+    )
+
+    @Query(
+        "UPDATE sites SET lastUrl = NULL, lastTitle = NULL, lastReadAt = NULL, lastAnchorKey = NULL, " +
+            "lastAnchorOffset = NULL, lastScrollFraction = NULL WHERE id = :id",
+    )
+    suspend fun clearProgress(id: Long)
+
+    @Query("UPDATE sites SET folderId = NULL WHERE folderId = :folderId")
+    suspend fun clearFolder(folderId: Long)
+
+    @Query("UPDATE sites SET engineId = :engineId, model = :model WHERE id = :id")
+    suspend fun setEngine(id: Long, engineId: EngineId?, model: String?)
+}
+
+@Dao
+interface FolderDao {
+    @Query("SELECT * FROM folders ORDER BY sortOrder ASC, name COLLATE NOCASE ASC")
+    fun observeAll(): Flow<List<Folder>>
+
+    @Query("SELECT * FROM folders")
+    suspend fun all(): List<Folder>
+
+    @Insert
+    suspend fun insert(folder: Folder): Long
+
+    @Query("UPDATE folders SET name = :name WHERE id = :id")
+    suspend fun rename(id: Long, name: String)
+
+    @Query("DELETE FROM folders WHERE id = :id")
+    suspend fun delete(id: Long)
+
+    @Query("SELECT * FROM folders WHERE name = :name COLLATE NOCASE LIMIT 1")
+    suspend fun byName(name: String): Folder?
+
+    @Query("SELECT COALESCE(MAX(sortOrder), 0) + 1 FROM folders")
     suspend fun nextSortOrder(): Int
 }
 

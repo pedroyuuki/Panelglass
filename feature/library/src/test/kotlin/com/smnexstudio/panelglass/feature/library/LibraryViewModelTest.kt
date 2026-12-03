@@ -107,7 +107,7 @@ class LibraryViewModelTest {
         val vm = vm()
         vm.add("Invented", "https://comics.example.org/").join()
         vm.togglePin(saved().single()).join()
-        assertTrue(sites.sites.first().single().pinned)
+        assertTrue(sites.sites.first().single().favorite)
         vm.delete(sites.sites.first().single()).join()
         assertTrue(sites.sites.first().isEmpty())
     }

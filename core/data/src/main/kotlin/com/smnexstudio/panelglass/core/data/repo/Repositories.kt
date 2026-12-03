@@ -1,7 +1,11 @@
 package com.smnexstudio.panelglass.core.data.repo
 
 import com.smnexstudio.panelglass.core.data.db.PanelglassDb
+import androidx.room.withTransaction
+import com.smnexstudio.panelglass.core.model.EngineId
+import com.smnexstudio.panelglass.core.model.Folder
 import com.smnexstudio.panelglass.core.model.GlossaryEntry
+import com.smnexstudio.panelglass.core.model.ReadingSpot
 import com.smnexstudio.panelglass.core.model.HistoryEntry
 import com.smnexstudio.panelglass.core.model.SeriesNotes
 import com.smnexstudio.panelglass.core.model.SfxCacheEntry
@@ -27,7 +31,43 @@ class SiteRepository @Inject constructor(private val db: PanelglassDb) {
 
     suspend fun update(site: Site) = db.sites().update(site)
     suspend fun delete(site: Site) = db.sites().delete(site)
-    suspend fun setPinned(site: Site, pinned: Boolean) = db.sites().update(site.copy(pinned = pinned))
+    suspend fun setFavorite(site: Site, favorite: Boolean) = db.sites().setFavorite(site.id, favorite)
+    suspend fun moveToFolder(siteId: Long, folderId: Long?) = db.sites().setFolder(siteId, folderId)
+    suspend fun saveProgress(siteId: Long, spot: ReadingSpot) = db.sites().saveProgress(
+        siteId, spot.url, spot.title, spot.readAt, spot.anchorKey, spot.anchorOffset, spot.scrollFraction,
+    )
+    suspend fun clearProgress(siteId: Long) = db.sites().clearProgress(siteId)
+    suspend fun setEngine(siteId: Long, engineId: EngineId?, model: String?) = db.sites().setEngine(siteId, engineId, model)
+}
+
+enum class FolderNameProblem { BLANK, TAKEN }
+
+class FolderNameException(val reason: FolderNameProblem) : Exception(reason.name)
+
+@Singleton
+class FolderRepository @Inject constructor(private val db: PanelglassDb) {
+    val folders: Flow<List<Folder>> = db.folders().observeAll()
+
+    /** The trimmed [name], or why it cannot be used: blank, or another folder (not [selfId]) has it, ignoring case. */
+    private suspend fun check(name: String, selfId: Long?): Result<String> {
+        val clean = name.trim()
+        if (clean.isEmpty()) return Result.failure(FolderNameException(FolderNameProblem.BLANK))
+        val other = db.folders().byName(clean)
+        if (other != null && other.id != selfId) return Result.failure(FolderNameException(FolderNameProblem.TAKEN))
+        return Result.success(clean)
+    }
+
+    suspend fun create(name: String): Result<Long> = check(name, null).map { clean ->
+        db.folders().insert(Folder(name = clean, sortOrder = db.folders().nextSortOrder(), createdAt = System.currentTimeMillis()))
+    }
+
+    suspend fun rename(id: Long, name: String): Result<Unit> = check(name, id).map { clean -> db.folders().rename(id, clean) }
+
+    /** Its sites go back to the library root. */
+    suspend fun delete(id: Long) = db.withTransaction {
+        db.sites().clearFolder(id)
+        db.folders().delete(id)
+    }
 }
 
 @Singleton
