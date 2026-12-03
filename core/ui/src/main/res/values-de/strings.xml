@@ -69,6 +69,7 @@
     <string name="reader_adblock_on">Werbeblocker an</string>
     <string name="reader_adblock_off">Werbeblocker aus</string>
     <string name="reader_reload">Neu laden</string>
+    <string name="reader_resumed">Weiter dort, wo du aufgehört hast</string>
     <string name="reader_adblock_turn_off">Werbeblocker hier ausschalten</string>
     <string name="reader_adblock_turn_on">Werbeblocker hier einschalten</string>
     <string name="reader_retranslate">Neu übersetzen</string>

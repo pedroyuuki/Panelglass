@@ -69,6 +69,7 @@
     <string name="reader_adblock_on">विज्ञापन ब्लॉक करना चालू है</string>
     <string name="reader_adblock_off">विज्ञापन ब्लॉक करना बंद है</string>
     <string name="reader_reload">फिर से लोड करें</string>
+    <string name="reader_resumed">जहाँ छोड़ा था वहीं से जारी</string>
     <string name="reader_adblock_turn_off">यहां विज्ञापन ब्लॉक करना बंद करें</string>
     <string name="reader_adblock_turn_on">यहां विज्ञापन ब्लॉक करना चालू करें</string>
     <string name="reader_retranslate">फिर से अनुवाद करें</string>

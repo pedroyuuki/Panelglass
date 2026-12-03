@@ -69,6 +69,7 @@
     <string name="reader_adblock_on">Bloqueio de anúncios ativado</string>
     <string name="reader_adblock_off">Bloqueio de anúncios desativado</string>
     <string name="reader_reload">Recarregar</string>
+    <string name="reader_resumed">Continuando de onde você parou</string>
     <string name="reader_adblock_turn_off">Desativar o bloqueio de anúncios aqui</string>
     <string name="reader_adblock_turn_on">Ativar o bloqueio de anúncios aqui</string>
     <string name="reader_retranslate">Traduzir novamente</string>

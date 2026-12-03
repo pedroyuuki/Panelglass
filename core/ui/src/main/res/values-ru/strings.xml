@@ -69,6 +69,7 @@
     <string name="reader_adblock_on">Блокировка рекламы включена</string>
     <string name="reader_adblock_off">Блокировка рекламы выключена</string>
     <string name="reader_reload">Перезагрузить</string>
+    <string name="reader_resumed">Продолжаем с того места, где вы остановились</string>
     <string name="reader_adblock_turn_off">Выключить блокировку рекламы здесь</string>
     <string name="reader_adblock_turn_on">Включить блокировку рекламы здесь</string>
     <string name="reader_retranslate">Перевести заново</string>

@@ -69,6 +69,7 @@
     <string name="reader_adblock_on">حظر الإعلانات مفعّل</string>
     <string name="reader_adblock_off">حظر الإعلانات متوقف</string>
     <string name="reader_reload">إعادة التحميل</string>
+    <string name="reader_resumed">المتابعة من حيث توقفت</string>
     <string name="reader_adblock_turn_off">إيقاف حظر الإعلانات هنا</string>
     <string name="reader_adblock_turn_on">تفعيل حظر الإعلانات هنا</string>
     <string name="reader_retranslate">إعادة الترجمة</string>

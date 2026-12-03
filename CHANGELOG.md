@@ -7,6 +7,10 @@ workflow publishes the version's section as the GitHub Release notes.
 
 ## [Unreleased]
 
+### Added
+
+- **Continue where you stopped.** The reader remembers the chapter and the spot you reached on each site opened from the library, and takes you back there (the image you were on, or the same distance down the page) with a short "Continuing where you left off" note.
+
 ### Changed
 
 - **Sites open directly.** Tapping a site no longer asks for the languages; it opens where you stopped reading. Each site card has a star (favorite) and a gear that opens the site's settings, where you can also pick a translation engine and model for that site and restart reading from the beginning. Favorites are no longer a separate "Pinned" section.

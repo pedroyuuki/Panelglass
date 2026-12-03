@@ -69,6 +69,7 @@
     <string name="reader_adblock_on">เปิดการบล็อกโฆษณาอยู่</string>
     <string name="reader_adblock_off">ปิดการบล็อกโฆษณาอยู่</string>
     <string name="reader_reload">โหลดซ้ำ</string>
+    <string name="reader_resumed">อ่านต่อจากที่ค้างไว้</string>
     <string name="reader_adblock_turn_off">ปิดการบล็อกโฆษณาในเว็บนี้</string>
     <string name="reader_adblock_turn_on">เปิดการบล็อกโฆษณาในเว็บนี้</string>
     <string name="reader_retranslate">แปลใหม่</string>

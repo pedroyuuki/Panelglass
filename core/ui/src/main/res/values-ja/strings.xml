@@ -69,6 +69,7 @@
     <string name="reader_adblock_on">広告ブロック オン</string>
     <string name="reader_adblock_off">広告ブロック オフ</string>
     <string name="reader_reload">再読み込み</string>
+    <string name="reader_resumed">前回の続きから再開します</string>
     <string name="reader_adblock_turn_off">このサイトで広告ブロックをオフ</string>
     <string name="reader_adblock_turn_on">このサイトで広告ブロックをオン</string>
     <string name="reader_retranslate">再翻訳</string>

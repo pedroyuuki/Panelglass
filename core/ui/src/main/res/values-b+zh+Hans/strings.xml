@@ -69,6 +69,7 @@
     <string name="reader_adblock_on">广告拦截已开启</string>
     <string name="reader_adblock_off">广告拦截已关闭</string>
     <string name="reader_reload">重新加载</string>
+    <string name="reader_resumed">从上次读到的地方继续</string>
     <string name="reader_adblock_turn_off">在此网站关闭广告拦截</string>
     <string name="reader_adblock_turn_on">在此网站开启广告拦截</string>
     <string name="reader_retranslate">重新翻译</string>

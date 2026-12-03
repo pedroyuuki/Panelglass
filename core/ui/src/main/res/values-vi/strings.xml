@@ -69,6 +69,7 @@
     <string name="reader_adblock_on">Đang bật chặn quảng cáo</string>
     <string name="reader_adblock_off">Đang tắt chặn quảng cáo</string>
     <string name="reader_reload">Tải lại</string>
+    <string name="reader_resumed">Tiếp tục từ chỗ bạn đã dừng</string>
     <string name="reader_adblock_turn_off">Tắt chặn quảng cáo tại đây</string>
     <string name="reader_adblock_turn_on">Bật chặn quảng cáo tại đây</string>
     <string name="reader_retranslate">Dịch lại</string>

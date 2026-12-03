@@ -4,6 +4,7 @@ import android.content.Context
 import android.content.MutableContextWrapper
 import android.view.ViewGroup
 import android.graphics.Bitmap
+import android.os.SystemClock
 import android.webkit.WebView
 import androidx.webkit.WebViewCompat
 import androidx.webkit.WebViewFeature
@@ -28,6 +29,7 @@ import com.smnexstudio.panelglass.core.model.Lang
 import androidx.compose.ui.graphics.ImageBitmap
 import com.smnexstudio.panelglass.core.pipeline.RegionOfInterest
 import com.smnexstudio.panelglass.core.model.Settings
+import com.smnexstudio.panelglass.core.model.ReadingSpot
 import com.smnexstudio.panelglass.core.model.Site
 import com.smnexstudio.panelglass.core.model.TranslateConfig
 import com.smnexstudio.panelglass.core.model.WebUrl
@@ -51,7 +53,11 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.DelicateCoroutinesApi
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.GlobalScope
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.delay
@@ -334,6 +340,8 @@ class ReaderViewModel @Inject constructor(
         _scroll.value = Pair(x, y)
         val zoomed = abs(scale - _zoom.value) > ZOOM_EPSILON
         _zoom.value = scale
+        // Reading progress is tracked whether or not the screen is being translated.
+        scheduleProgressSave()
         if (!_screen.value.active) return
         // A scan scrolls the page itself: its captures would collide with the ones the scroll would start.
         if (scanning) return
@@ -495,7 +503,11 @@ class ReaderViewModel @Inject constructor(
     }
 
     /** A touch on the page during a scan: the user took over, so the page is not scrolled back. */
-    fun onUserTouch() = cancelScan(restore = false)
+    fun onUserTouch() {
+        cancelScan(restore = false)
+        // The reader took over: a restore under way (or still waiting for the page) must not move the page.
+        if (!restoreHandled || restoreJob?.isActive == true) { restoreCancelled = true; restoreJob?.cancel() }
+    }
 
     /**
      * The scan itself: scroll, settle, translate, next. One capture at a time, from the top of the page to the
@@ -777,13 +789,22 @@ class ReaderViewModel @Inject constructor(
     val autoStart: StateFlow<Boolean> = _autoStart
     fun consumeAutoStart() { _autoStart.value = false }
 
+    /** Asks for translate-on-open; held back while the saved reading spot is being restored, so the top of the page is not translated for nothing. */
+    private fun requestAutoStart() {
+        if (restoring) heldAutoStart = true else _autoStart.value = true
+    }
+
+    private fun releaseAutoStart() {
+        if (heldAutoStart) { heldAutoStart = false; _autoStart.value = true }
+    }
+
     private val languages = SessionLanguages()
 
     /** Languages from the launch intent (`src`/`tgt` extras): this reader session only, never saved to the site or Settings. */
     fun overrideLanguages(src: Lang?, tgt: Lang?, start: Boolean) {
         languages.override(src, tgt)
         _ui.update { s -> s.copy(config = s.config?.let { withOverride(it, s.site) }) }
-        if (start) _autoStart.value = true
+        if (start) requestAutoStart()
     }
 
     private fun withOverride(cfg: TranslateConfig, site: Site?): TranslateConfig = languages.apply(cfg, site, _ui.value.url)
@@ -858,6 +879,120 @@ class ReaderViewModel @Inject constructor(
      * links keep its languages even when another saved site shares the host; off the host, [SiteRepository.forUrl] decides.
      */
     private var pinnedSiteId: Long? = null
+
+    // ---- reading progress: saving where the reader is, and going back there -----------------------
+
+    private var progressJob: Job? = null
+    private var flushJob: Job? = null
+    private var pendingSpot: Pair<Long, ReadingSpot>? = null
+    private var lastWriteAt = Long.MIN_VALUE / 2
+    /** The page whose load finished last; the title and position saved belong to it. Null while a page loads. */
+    private var finishedUrl: String? = null
+
+    /** The first finished page has been looked at for a restore (done, not needed, or not wanted). */
+    private var restoreHandled = false
+    private var restoreCancelled = false
+    private var restoreJob: Job? = null
+    /** The card that opened this reader has a saved spot, so a restore may still come. */
+    private var siteHasProgress = false
+    private var heldAutoStart = false
+    /** True while a restore runs or is still to come: nothing is saved then (it would overwrite the saved spot with the top of the page). */
+    private val restoring: Boolean get() = restoreJob?.isActive == true || (siteHasProgress && !restoreHandled)
+
+    private val _resumed = MutableStateFlow(false)
+    /** True after a restore moved the page: the screen tells the reader once ("Continuing where you left off"). */
+    val resumed: StateFlow<Boolean> = _resumed
+    fun consumeResumed() { _resumed.value = false }
+
+    /** The app is going to the background: the last position is written now, not at the next throttle tick. */
+    fun onHidden() {
+        flushProgress(viewModelScope)
+        viewModelScope.launch {
+            // Scrolled in the last moments and not settled yet: read the position once more (the page may not answer).
+            if (progressJob?.isActive == true) {
+                progressJob?.cancel()
+                withTimeoutOrNull(PROGRESS_HIDE_WAIT_MS) { captureProgress() }
+                flushProgress(viewModelScope)
+            }
+        }
+    }
+
+    private fun scheduleProgressSave() {
+        if (pinnedSiteId == null || scanning || restoring) return
+        progressJob?.cancel()
+        progressJob = viewModelScope.launch { delay(SETTLE_MS); captureProgress() }
+    }
+
+    private suspend fun captureProgress() {
+        if (scanning || restoring) return
+        val url = finishedUrl ?: return
+        val id = ProgressTarget.siteIdToSave(pinnedSiteId, _ui.value.site, url) ?: return
+        val spot = parseReadingSpot(evalInPage("window.__mt ? __mt.readingSpot() : null")) ?: return
+        if (finishedUrl != url) return
+        queueProgress(id, ReadingSpot(url, _ui.value.title, System.currentTimeMillis(), spot.anchorKey, spot.anchorOffset, spot.fraction))
+    }
+
+    /** A page just finished (not restored): its address and title become the "continue" point, at the top. */
+    private suspend fun saveVisit(url: String, title: String) {
+        val site = withContext(Dispatchers.IO) { siteFor(url) }
+        val id = ProgressTarget.siteIdToSave(pinnedSiteId, site, url) ?: return
+        queueProgress(id, ReadingSpot(url, title, System.currentTimeMillis(), null, null, 0f))
+    }
+
+    /** At most one database write per [PROGRESS_WRITE_MS]: the newest spot waits for its turn (and goes out at once on [onHidden]). */
+    private fun queueProgress(id: Long, spot: ReadingSpot) {
+        pendingSpot = id to spot
+        val wait = lastWriteAt + PROGRESS_WRITE_MS - SystemClock.elapsedRealtime()
+        if (wait <= 0) { flushProgress(viewModelScope); return }
+        if (flushJob?.isActive != true) flushJob = viewModelScope.launch { delay(wait); flushProgress(this) }
+    }
+
+    private fun flushProgress(scope: CoroutineScope) {
+        val (id, spot) = pendingSpot ?: return
+        pendingSpot = null
+        lastWriteAt = SystemClock.elapsedRealtime()
+        scope.launch(Dispatchers.IO) { runCatching { sites.saveProgress(id, spot) } }
+    }
+
+    private fun sameAddress(a: String?, b: String): Boolean {
+        val x = a?.let { WebUrl.https(it) }?.trimEnd('/') ?: return false
+        return x == (WebUrl.https(b) ?: b).trimEnd('/')
+    }
+
+    /**
+     * Takes the page back to the saved spot: waits for the saved image to exist (or the page to be tall enough for the
+     * saved fraction), then scrolls. Only for the first finished page of a reader opened from a card, and only when it
+     * is the page the spot was saved on. False when there was nothing to restore (the caller saves the visit).
+     */
+    @Suppress("DEPRECATION")
+    private suspend fun tryRestore(url: String): Boolean {
+        val id = pinnedSiteId ?: return false
+        val site = withContext(Dispatchers.IO) { sites.byId(id) } ?: return false
+        if (!site.hasProgress || !sameAddress(site.lastUrl, url)) return false
+        if (restoreCancelled) return true
+        val key = site.lastAnchorKey
+        var plan: RestorePlan? = null
+        val start = SystemClock.elapsedRealtime()
+        while (true) {
+            val scale = withContext(Dispatchers.Main) { web?.scale } ?: return true
+            // The saved offset is in CSS px, like the anchor's position from the page; the plan and the WebView work in
+            // view px (CSS x zoom), the unit measurePage and scrollPageTo use.
+            val p = plan ?: RestorePlan(key, site.lastAnchorOffset?.times(scale), site.lastScrollFraction).also { plan = it }
+            val anchorY = key?.let { parseAnchorY(evalInPage("window.__mt ? __mt.findAnchor(${JSONObject.quote(it)}) : null")) }?.times(scale)
+            val m = measurePage()
+            val step = p.next(anchorY, (m?.pageHeight ?: 0).toFloat(), (m?.viewportHeight ?: 0).toFloat(), SystemClock.elapsedRealtime() - start)
+            when (step) {
+                is RestoreStep.ScrollTo -> {
+                    scrollPageTo(step.y.roundToInt().coerceAtLeast(0))
+                    _resumed.value = true
+                    if (p.done) return true
+                }
+                RestoreStep.Wait -> Unit
+                RestoreStep.GiveUp -> return true
+            }
+            delay(p.pollMs)
+        }
+    }
 
     private suspend fun siteFor(url: String): Site? {
         val pinned = pinnedSiteId?.let { sites.byId(it) }
@@ -941,6 +1076,12 @@ class ReaderViewModel @Inject constructor(
             // Main.immediate runs this inline until the first suspension: keep the DataStore/Room reads off the
             // composition that is building the reader.
             val (s, site) = withContext(Dispatchers.IO) { settingsRepo.current() to siteFor(initialUrl) }
+            val opened = siteId?.let { withContext(Dispatchers.IO) { sites.byId(it) } }
+            if (opened?.hasProgress == true && !restoreHandled) {
+                siteHasProgress = true
+                // A page that never finishes must not hold translate-on-open back for good.
+                viewModelScope.launch { delay(RESTORE_PAGE_WAIT_MS); if (!restoreHandled) { restoreHandled = true; releaseAutoStart() } }
+            }
             val adBlock = site?.adBlockEnabled ?: s.adBlockDefault
             client.adBlockEnabled = adBlock
             var cfg = withOverride(s.resolve(site).copy(seriesKey = Site.seriesKeyFor(site, initialUrl)), site)
@@ -949,7 +1090,7 @@ class ReaderViewModel @Inject constructor(
             _ui.update { it.copy(site = site, adBlockEnabled = adBlock, config = cfg) }
             prewarm(cfg)
             // Translate-on-open: the screen starts it (it owns the capture), once, when it sees this flag.
-            if (!external && (s.translateOnOpen || site?.autoTranslate == true)) _autoStart.value = true
+            if (!external && (s.translateOnOpen || site?.autoTranslate == true)) requestAutoStart()
         }
     }
 
@@ -1053,6 +1194,7 @@ class ReaderViewModel @Inject constructor(
     // ---- MangaWebViewClient.Listener -------------------------------------------------------
 
     override fun onPageStarted(url: String) {
+        finishedUrl = null
         clearScreenPatches()
         pageText.onPageStarted()
         _ui.update { it.copy(url = url, stripDismissed = false, canGoBack = web?.canGoBack() == true, progress = minOf(it.progress, 10)) }
@@ -1074,6 +1216,19 @@ class ReaderViewModel @Inject constructor(
         viewModelScope.launch { history.record(url, title.orEmpty()) }
         pageText.onPageFinished()
         detectPageLanguage(url)
+        finishedUrl = url
+        val first = !restoreHandled
+        if (first) {
+            restoreHandled = true
+            restoreJob = viewModelScope.launch {
+                try {
+                    // A page with nothing to restore is just a visit: its address and title are saved.
+                    if (!tryRestore(url)) saveVisit(url, title.orEmpty())
+                } finally { releaseAutoStart() }
+            }
+        } else if (!restoring) {
+            viewModelScope.launch { saveVisit(url, title.orEmpty()) }
+        }
         if (_screen.value.active) onScroll(_scroll.value.first, _scroll.value.second, _zoom.value)
     }
 
@@ -1089,6 +1244,8 @@ class ReaderViewModel @Inject constructor(
     }
 
     override fun onCleared() {
+        // viewModelScope is already cancelled here: the last spot goes out on a scope that outlives the reader.
+        @OptIn(DelicateCoroutinesApi::class) flushProgress(GlobalScope)
         localModelUse.reader.value = false
         web?.let { (it.parent as? ViewGroup)?.removeView(it); it.destroy() }
         web = null
@@ -1099,6 +1256,12 @@ class ReaderViewModel @Inject constructor(
     private companion object {
         /** Quiet time after the last scroll event before the viewport counts as settled. */
         const val SETTLE_MS = 450L
+        /** The reading position goes to the database at most this often (the last one always goes out when the reader is left). */
+        const val PROGRESS_WRITE_MS = 2_000L
+        /** How long going to the background waits for the page to report its position. */
+        const val PROGRESS_HIDE_WAIT_MS = 1_000L
+        /** How long translate-on-open waits for the first page to finish when a restore is due. */
+        const val RESTORE_PAGE_WAIT_MS = 20_000L
         /** Zoom steps smaller than this are the same zoom (WebView reports the scale as a float). */
         const val ZOOM_EPSILON = 0.001f
         /** Fraction of the viewport the page must have moved before a settled viewport is captured again. */

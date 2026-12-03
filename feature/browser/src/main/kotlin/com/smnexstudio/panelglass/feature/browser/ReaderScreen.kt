@@ -78,6 +78,9 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.zIndex
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.smnexstudio.panelglass.core.model.EngineFailure
 import com.smnexstudio.panelglass.core.ui.PrimaryPill
@@ -113,6 +116,7 @@ fun ReaderScreen(
     val scroll by vm.scroll.collectAsStateWithLifecycle()
     val zoom by vm.zoom.collectAsStateWithLifecycle()
     val autoStart by vm.autoStart.collectAsStateWithLifecycle()
+    val resumed by vm.resumed.collectAsStateWithLifecycle()
     val pageText by vm.pageText.state.collectAsStateWithLifecycle()
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -192,6 +196,16 @@ fun ReaderScreen(
     // Off screen (Settings on top) the page keeps loading but its timers and media stop; the view model destroys it
     // when the reader is closed for good.
     DisposableEffect(Unit) { onDispose { vm.cancelScan(restore = false); webView.onPause() } }
+
+    // Going to the background (or another screen): the reading position is written now, not at the next throttle tick.
+    val lifecycleOwner = LocalLifecycleOwner.current
+    DisposableEffect(lifecycleOwner) {
+        val observer = LifecycleEventObserver { _, event -> if (event == Lifecycle.Event.ON_STOP) vm.onHidden() }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+    }
+    // "Continuing where you left off": shown briefly after the saved spot was restored.
+    LaunchedEffect(resumed) { if (resumed) { kotlinx.coroutines.delay(2_500); vm.consumeResumed() } }
 
     // Translate-on-open (settings or the site): start once; Stop is then the user's to keep.
     LaunchedEffect(autoStart, ui.config != null) {
@@ -320,6 +334,12 @@ fun ReaderScreen(
             ScreenOverlayLayer(screen, scroll, zoom)
             // Browser-style load bar, laid over the page so it never resizes the WebView.
             LoadBar(ui.progress, Modifier.align(Alignment.TopCenter))
+            if (resumed) Text(
+                stringResource(UiR.string.reader_resumed),
+                style = MaterialTheme.typography.bodyMedium, color = Tokens.Bg,
+                modifier = Modifier.align(Alignment.BottomCenter).padding(16.dp)
+                    .background(Tokens.Ink, RoundedCornerShape(20.dp)).padding(horizontal = 16.dp, vertical = 8.dp),
+            )
         }
 
         // ---- persistent bottom bar ----------------------------------------------------------

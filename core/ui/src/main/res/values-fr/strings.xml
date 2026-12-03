@@ -69,6 +69,7 @@
     <string name="reader_adblock_on">Blocage des pubs activé</string>
     <string name="reader_adblock_off">Blocage des pubs désactivé</string>
     <string name="reader_reload">Recharger</string>
+    <string name="reader_resumed">Reprise là où vous vous étiez arrêté</string>
     <string name="reader_adblock_turn_off">Désactiver le blocage des pubs ici</string>
     <string name="reader_adblock_turn_on">Activer le blocage des pubs ici</string>
     <string name="reader_retranslate">Retraduire</string>

@@ -69,6 +69,7 @@
     <string name="reader_adblock_on">광고 차단 켜짐</string>
     <string name="reader_adblock_off">광고 차단 꺼짐</string>
     <string name="reader_reload">새로고침</string>
+    <string name="reader_resumed">읽던 곳에서 이어서 봅니다</string>
     <string name="reader_adblock_turn_off">이 사이트에서 광고 차단 끄기</string>
     <string name="reader_adblock_turn_on">이 사이트에서 광고 차단 켜기</string>
     <string name="reader_retranslate">다시 번역</string>

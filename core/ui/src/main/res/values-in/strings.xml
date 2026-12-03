@@ -69,6 +69,7 @@
     <string name="reader_adblock_on">Pemblokir iklan aktif</string>
     <string name="reader_adblock_off">Pemblokir iklan nonaktif</string>
     <string name="reader_reload">Muat ulang</string>
+    <string name="reader_resumed">Melanjutkan dari terakhir kamu membaca</string>
     <string name="reader_adblock_turn_off">Nonaktifkan pemblokir iklan di sini</string>
     <string name="reader_adblock_turn_on">Aktifkan pemblokir iklan di sini</string>
     <string name="reader_retranslate">Terjemahkan ulang</string>
