@@ -897,4 +897,21 @@
     <string name="error_secure">تعذّر إنشاء اتصال آمن بـ %1$s</string>
     <string name="error_model_not_found">%1$s لا يوفّر هذا النموذج لمفتاحك؛ اختر نموذجًا آخر</string>
     <string name="action_try_model">جرّب %1$s</string>
+    <string name="folder_new">+ مجلد جديد</string>
+    <string name="folder_name">اسم المجلد</string>
+    <string name="folder_rename">إعادة التسمية</string>
+    <string name="folder_delete">حذف المجلد</string>
+    <string name="folder_delete_body">ستعود المواقع إلى القائمة الرئيسية.</string>
+    <plurals name="folder_count">
+        <item quantity="zero">لا مواقع</item>
+        <item quantity="one">موقع واحد</item>
+        <item quantity="two">موقعان</item>
+        <item quantity="few">%d مواقع</item>
+        <item quantity="many">%d موقعًا</item>
+        <item quantity="other">%d موقع</item>
+    </plurals>
+    <string name="folder_none">بلا</string>
+    <string name="folder_remove_drop">إخراج من المجلد</string>
+    <string name="folder_name_taken">يوجد مجلد بهذا الاسم بالفعل</string>
+    <string name="site_folder">المجلد</string>
 </resources>

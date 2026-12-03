@@ -6,7 +6,16 @@ import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
-import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.activity.ComponentActivity
+import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.layout.boundsInRoot
+import androidx.compose.ui.test.onLast
+import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.down
+import androidx.compose.ui.test.moveTo
+import androidx.compose.ui.test.up
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -20,6 +29,8 @@ import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
 import com.smnexstudio.panelglass.core.data.db.PanelglassDb
 import com.smnexstudio.panelglass.core.data.prefs.SettingsRepository
+import com.smnexstudio.panelglass.core.data.repo.FolderNameProblem
+import com.smnexstudio.panelglass.core.data.repo.FolderRepository
 import com.smnexstudio.panelglass.core.data.repo.HistoryRepository
 import com.smnexstudio.panelglass.core.data.repo.SiteRepository
 import com.smnexstudio.panelglass.core.model.Lang
@@ -51,7 +62,7 @@ import com.smnexstudio.panelglass.core.ui.R as UiR
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [34])
 class LibraryScreenTest {
-    private val compose = createComposeRule()
+    private val compose = createAndroidComposeRule<ComponentActivity>()
     /**
      * Closes the database only after the compose rule has disposed the screen (rules wrap `@After`): a screen still
      * collecting from a closed database would fail a later test.
@@ -86,7 +97,7 @@ class LibraryScreenTest {
     private fun SemanticsNodeInteraction.tap() = performSemanticsAction(SemanticsActions.OnClick)
 
     private fun library(): LibraryViewModel {
-        val vm = models.keep(LibraryViewModel(sites, settings, history, gemini.engine, gemini.keys))
+        val vm = models.keep(LibraryViewModel(sites, settings, history, gemini.engine, gemini.keys, FolderRepository(db)))
         compose.setContent { LibraryScreen(onOpen = { opened += "url $it" }, onOpenSite = { opened += "site ${it.url}" }, vm = vm) }
         return vm
     }
@@ -262,12 +273,172 @@ class LibraryScreenTest {
         assertTrue(saved().single().name.contains("Two"))
     }
 
+    // ---- Folders ----
+
+    private fun folder(name: String): Long = runBlocking { FolderRepository(db).create(name).getOrThrow() }
+    private fun inFolder(name: String, url: String, folderId: Long?) = add(name, url, Site(name = name, url = url, folderId = folderId))
+    private fun rootCenter(text: String): Offset {
+        val b = compose.onNodeWithText(text).fetchSemanticsNode().boundsInRoot
+        return Offset(b.center.x, b.center.y)
+    }
+    private fun folderIdOf(name: String) = saved().single { it.name == name }.folderId
+
+    @Test fun foldersListedAboveRootSites() {
+        val f = folder("Manga")
+        inFolder("Inkwell", "https://comics.example.org/", null)
+        inFolder("Hidden", "https://hidden.example.org/", f)
+        library()
+        waitFor("Inkwell")
+        waitFor("Manga")
+        assertTrue(rootCenter("Manga").y < rootCenter("Inkwell").y)
+        assertTrue("a folder's sites are not in the root list", !shown("Hidden"))
+        compose.onNodeWithText(s(UiR.string.folder_new)).assertExists()
+    }
+
+    @Test fun tapFolderShowsOnlyItsSites() {
+        val f = folder("Manga")
+        inFolder("Inkwell", "https://comics.example.org/", null)
+        inFolder("Hidden", "https://hidden.example.org/", f)
+        library()
+        waitFor("Manga")
+        compose.onNodeWithText("Manga").tap()
+        waitFor("Hidden")
+        waitGone("Inkwell")
+        compose.onNodeWithContentDescription(s(UiR.string.cd_back)).assertExists()
+    }
+
+    @Test fun backLeavesFolder() {
+        val f = folder("Manga")
+        inFolder("Inkwell", "https://comics.example.org/", null)
+        inFolder("Hidden", "https://hidden.example.org/", f)
+        library()
+        waitFor("Manga")
+        compose.onNodeWithText("Manga").tap()
+        waitFor("Hidden")
+        compose.runOnUiThread { compose.activity.onBackPressedDispatcher.onBackPressed() }
+        waitFor("Inkwell")
+        waitGone("Hidden")
+    }
+
+    @Test fun addingInsideAFolderPutsTheSiteThere() {
+        val f = folder("Manga")
+        library()
+        waitFor("Manga")
+        compose.onNodeWithText("Manga").tap()
+        waitFor(s(UiR.string.library_add_site_row))
+        compose.onNodeWithText(s(UiR.string.library_add_site_row)).tap()
+        compose.onNode(hasSetTextAction() and hasText(s(UiR.string.site_url))).performTextInput("https://comics.example.org/")
+        compose.onNodeWithText(s(UiR.string.action_add).uppercase()).tap()
+        eventually { saved().size == 1 }
+        assertEquals(f, saved().single().folderId)
+    }
+
+    @Test fun newFolderDialogShowsTakenAndCreates() {
+        folder("Manga")
+        library()
+        waitFor("Manga")
+        compose.onNodeWithText(s(UiR.string.folder_new)).tap()
+        compose.onNode(hasSetTextAction() and hasText(s(UiR.string.folder_name))).performTextInput("manga")
+        compose.onNodeWithText(s(UiR.string.action_add).uppercase()).tap()
+        waitFor(s(UiR.string.folder_name_taken))
+        compose.onNode(hasSetTextAction() and hasText(s(UiR.string.folder_name))).performTextInput("2")
+        compose.onNodeWithText(s(UiR.string.action_add).uppercase()).tap()
+        eventually { runBlocking { FolderRepository(db).folders.first().map { it.name }.toSet() } == setOf("Manga", "manga2") }
+    }
+
+    @Test fun scrollDoesNotStartDrag() {
+        folder("Manga")
+        inFolder("Inkwell", "https://comics.example.org/", null)
+        library()
+        waitFor("Inkwell")
+        val from = rootCenter("Inkwell")
+        compose.onRoot().performTouchInput { down(from); moveTo(Offset(from.x, from.y - 200f)); moveTo(Offset(from.x, from.y - 400f)); up() }
+        compose.waitForIdle()
+        Thread.sleep(300)
+        compose.waitForIdle()
+        assertNull(folderIdOf("Inkwell"))
+        assertTrue(opened.isEmpty())
+    }
+
+    @Test fun longPressDragOntoFolderMovesSite() {
+        val f = folder("Manga")
+        inFolder("Inkwell", "https://comics.example.org/", null)
+        library()
+        waitFor("Inkwell")
+        val from = rootCenter("Inkwell")
+        compose.onRoot().performTouchInput { down(from) }
+        compose.mainClock.advanceTimeBy(700)
+        // A finger near the list's edge scrolls it while lifted: aim at where the folder is now.
+        compose.waitForIdle()
+        val to = rootCenter("Manga")
+        compose.onRoot().performTouchInput { moveTo(Offset((from.x + to.x) / 2, (from.y + to.y) / 2)); moveTo(to); up() }
+        eventually { folderIdOf("Inkwell") == f }
+        assertTrue("a drag is not a tap", opened.isEmpty())
+    }
+
+    @Test fun dropOutsideEveryTargetCancels() {
+        folder("Manga")
+        inFolder("Inkwell", "https://comics.example.org/", null)
+        library()
+        waitFor("Inkwell")
+        val from = rootCenter("Inkwell")
+        compose.onRoot().performTouchInput { down(from) }
+        compose.mainClock.advanceTimeBy(700)
+        compose.onRoot().performTouchInput { moveTo(Offset(from.x, from.y + 300f)); up() }
+        compose.waitForIdle()
+        Thread.sleep(300)
+        assertNull(folderIdOf("Inkwell"))
+    }
+
+    @Test fun dragOutOfAFolderOntoRemoveTargetMovesSiteToRoot() {
+        val f = folder("Manga")
+        inFolder("Hidden", "https://hidden.example.org/", f)
+        library()
+        waitFor("Manga")
+        compose.onNodeWithText("Manga").tap()
+        waitFor("Hidden")
+        val from = rootCenter("Hidden")
+        compose.onRoot().performTouchInput { down(from) }
+        compose.mainClock.advanceTimeBy(700)
+        waitFor(s(UiR.string.folder_remove_drop))
+        val to = rootCenter(s(UiR.string.folder_remove_drop))
+        compose.onRoot().performTouchInput { moveTo(Offset(from.x, (from.y + to.y) / 2)); moveTo(to); up() }
+        eventually { folderIdOf("Hidden") == null }
+    }
+
+    @Test fun gearFolderPickerMovesSite() {
+        val f = folder("Manga")
+        inFolder("Inkwell", "https://comics.example.org/", null)
+        library()
+        waitFor("Inkwell")
+        openSheet()
+        waitFor(s(UiR.string.site_settings))
+        compose.onNodeWithText(s(UiR.string.site_folder)).tap()
+        eventually { compose.onAllNodesWithText("Manga").fetchSemanticsNodes().size >= 2 }
+        compose.onAllNodesWithText("Manga").onLast().tap()
+        eventually { folderIdOf("Inkwell") == f }
+    }
+
+    @Test fun holdingAFolderOffersRenameAndDelete() {
+        val f = folder("Manga")
+        inFolder("Inkwell", "https://comics.example.org/", f)
+        library()
+        waitFor("Manga")
+        compose.onNodeWithText("Manga").performSemanticsAction(SemanticsActions.OnLongClick)
+        waitFor(s(UiR.string.folder_rename))
+        compose.onNodeWithText(s(UiR.string.folder_delete)).tap()
+        waitFor(s(UiR.string.folder_delete_body))
+        compose.onAllNodesWithText(s(UiR.string.action_delete)).onLast().tap()
+        eventually { runBlocking { FolderRepository(db).folders.first().isEmpty() } }
+        eventually { folderIdOf("Inkwell") == null }
+    }
+
     @Test fun historyListsVisitsAndRemovesOneOrAll() {
         runBlocking {
             history.record("https://comics.example.org/ch/1", "First visit")
             history.record("https://comics.example.org/ch/2", "Second visit")
         }
-        val vm = models.keep(LibraryViewModel(sites, settings, history, gemini.engine, gemini.keys))
+        val vm = models.keep(LibraryViewModel(sites, settings, history, gemini.engine, gemini.keys, FolderRepository(db)))
         compose.setContent { HistoryScreen(onOpen = { opened += it }, vm = vm) }
         waitFor("Second visit")
         compose.onNodeWithText("First visit").tap()

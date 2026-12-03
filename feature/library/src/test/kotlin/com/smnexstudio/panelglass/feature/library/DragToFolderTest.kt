@@ -1,0 +1,33 @@
+package com.smnexstudio.panelglass.feature.library
+
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertNull
+import org.junit.jupiter.api.Test
+
+/** Where a lifted card lands: the target rectangle under the finger, the smallest when they overlap. */
+class DragToFolderTest {
+    private val folder = DropTarget.Folder(7)
+    private val targets = mapOf<DropTarget, Rect>(
+        folder to Rect(0f, 100f, 300f, 160f),
+        DropTarget.Root to Rect(0f, 0f, 300f, 60f),
+    )
+
+    @Test fun pointInsideFolderHitsIt() {
+        assertEquals(folder, dropTarget(Offset(150f, 130f), targets))
+        assertEquals(DropTarget.Root, dropTarget(Offset(10f, 10f), targets))
+    }
+
+    @Test fun pointOutsideHitsNothing() {
+        assertNull(dropTarget(Offset(150f, 80f), targets))
+        assertNull(dropTarget(Offset(400f, 130f), targets))
+    }
+
+    @Test fun overlappingPicksSmallest() {
+        val inner = DropTarget.Folder(8)
+        val nested = targets + (inner to Rect(100f, 110f, 150f, 130f))
+        assertEquals(inner, dropTarget(Offset(120f, 120f), nested))
+        assertEquals(folder, dropTarget(Offset(250f, 120f), nested))
+    }
+}

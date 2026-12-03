@@ -817,4 +817,16 @@
     <string name="error_secure">สร้างการเชื่อมต่อที่ปลอดภัยกับ %1$s ไม่ได้</string>
     <string name="error_model_not_found">%1$s ไม่มีโมเดลนี้สำหรับคีย์ของคุณ โปรดเลือกโมเดลอื่น</string>
     <string name="action_try_model">ลอง %1$s</string>
+    <string name="folder_new">+ โฟลเดอร์ใหม่</string>
+    <string name="folder_name">ชื่อโฟลเดอร์</string>
+    <string name="folder_rename">เปลี่ยนชื่อ</string>
+    <string name="folder_delete">ลบโฟลเดอร์</string>
+    <string name="folder_delete_body">เว็บไซต์จะกลับไปอยู่ในรายการหลัก</string>
+    <plurals name="folder_count">
+        <item quantity="other">%d เว็บไซต์</item>
+    </plurals>
+    <string name="folder_none">ไม่มี</string>
+    <string name="folder_remove_drop">นำออกจากโฟลเดอร์</string>
+    <string name="folder_name_taken">มีโฟลเดอร์ชื่อนี้อยู่แล้ว</string>
+    <string name="site_folder">โฟลเดอร์</string>
 </resources>

@@ -817,4 +817,16 @@
     <string name="error_secure">%1$s에 보안 연결을 만들 수 없습니다</string>
     <string name="error_model_not_found">%1$s에서 이 키로는 이 모델을 사용할 수 없습니다. 다른 모델을 선택하세요</string>
     <string name="action_try_model">%1$s 사용해 보기</string>
+    <string name="folder_new">+ 새 폴더</string>
+    <string name="folder_name">폴더 이름</string>
+    <string name="folder_rename">이름 바꾸기</string>
+    <string name="folder_delete">폴더 삭제</string>
+    <string name="folder_delete_body">사이트는 기본 목록으로 돌아갑니다.</string>
+    <plurals name="folder_count">
+        <item quantity="other">사이트 %d개</item>
+    </plurals>
+    <string name="folder_none">없음</string>
+    <string name="folder_remove_drop">폴더에서 빼기</string>
+    <string name="folder_name_taken">같은 이름의 폴더가 이미 있습니다</string>
+    <string name="site_folder">폴더</string>
 </resources>

@@ -817,4 +817,16 @@
     <string name="error_secure">Tidak dapat membuat koneksi aman ke %1$s</string>
     <string name="error_model_not_found">%1$s tidak menyediakan model ini untuk kunci Anda; pilih model lain</string>
     <string name="action_try_model">Coba %1$s</string>
+    <string name="folder_new">+ Folder baru</string>
+    <string name="folder_name">Nama folder</string>
+    <string name="folder_rename">Ganti nama</string>
+    <string name="folder_delete">Hapus folder</string>
+    <string name="folder_delete_body">Situs akan kembali ke daftar utama.</string>
+    <plurals name="folder_count">
+        <item quantity="other">%d situs</item>
+    </plurals>
+    <string name="folder_none">Tidak ada</string>
+    <string name="folder_remove_drop">Keluarkan dari folder</string>
+    <string name="folder_name_taken">Folder dengan nama itu sudah ada</string>
+    <string name="site_folder">Folder</string>
 </resources>

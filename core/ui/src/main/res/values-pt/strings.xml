@@ -833,4 +833,17 @@
     <string name="error_secure">Não foi possível criar uma conexão segura com %1$s</string>
     <string name="error_model_not_found">%1$s não oferece este modelo para a sua chave; escolha outro</string>
     <string name="action_try_model">Tentar %1$s</string>
+    <string name="folder_new">+ Nova pasta</string>
+    <string name="folder_name">Nome da pasta</string>
+    <string name="folder_rename">Renomear</string>
+    <string name="folder_delete">Apagar pasta</string>
+    <string name="folder_delete_body">Os sites voltam para a lista principal.</string>
+    <plurals name="folder_count">
+        <item quantity="one">%d site</item>
+        <item quantity="other">%d sites</item>
+    </plurals>
+    <string name="folder_none">Nenhuma</string>
+    <string name="folder_remove_drop">Tirar da pasta</string>
+    <string name="folder_name_taken">Já existe uma pasta com esse nome</string>
+    <string name="site_folder">Pasta</string>
 </resources>

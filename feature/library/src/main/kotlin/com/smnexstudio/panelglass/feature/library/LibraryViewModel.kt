@@ -3,6 +3,9 @@ package com.smnexstudio.panelglass.feature.library
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.smnexstudio.panelglass.core.data.prefs.SettingsRepository
+import com.smnexstudio.panelglass.core.data.repo.FolderNameException
+import com.smnexstudio.panelglass.core.data.repo.FolderNameProblem
+import com.smnexstudio.panelglass.core.data.repo.FolderRepository
 import com.smnexstudio.panelglass.core.data.repo.HistoryRepository
 import com.smnexstudio.panelglass.core.data.repo.SiteRepository
 import com.smnexstudio.panelglass.core.data.secure.SecureKeyStore
@@ -10,6 +13,7 @@ import com.smnexstudio.panelglass.core.engine.llm.GeminiEngine
 import com.smnexstudio.panelglass.core.model.EngineException
 import com.smnexstudio.panelglass.core.model.EngineFailure
 import com.smnexstudio.panelglass.core.model.EngineId
+import com.smnexstudio.panelglass.core.model.Folder
 import com.smnexstudio.panelglass.core.model.HistoryEntry
 import com.smnexstudio.panelglass.core.model.Lang
 import com.smnexstudio.panelglass.core.model.Settings
@@ -39,10 +43,34 @@ class LibraryViewModel @Inject constructor(
     private val history: HistoryRepository,
     private val gemini: GeminiEngine,
     secureKeys: SecureKeyStore,
+    private val folderRepo: FolderRepository,
 ) : ViewModel() {
     val siteList: StateFlow<List<Site>> = sites.sites.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
     val settings: StateFlow<Settings> = settingsRepo.settings.stateIn(viewModelScope, SharingStarted.Eagerly, Settings())
     val recent: StateFlow<List<HistoryEntry>> = history.recent.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+
+    val folders: StateFlow<List<Folder>> = folderRepo.folders.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+
+    private val _openFolderId = MutableStateFlow<Long?>(null)
+    /** The folder whose sites the list shows; null is the library root. */
+    val openFolderId: StateFlow<Long?> = _openFolderId
+
+    fun openFolder(id: Long?) { _openFolderId.value = id }
+
+    /** Null when the folder was created; otherwise why the name cannot be used (never swallowed, never created). */
+    suspend fun createFolder(name: String): FolderNameProblem? = folderRepo.create(name).exceptionOrNull()?.let(::nameProblem)
+
+    suspend fun renameFolder(id: Long, name: String): FolderNameProblem? = folderRepo.rename(id, name).exceptionOrNull()?.let(::nameProblem)
+
+    /** Its sites go back to the root; if it was the open folder, the list returns to the root too. */
+    fun deleteFolder(id: Long) = viewModelScope.launch {
+        folderRepo.delete(id)
+        if (_openFolderId.value == id) _openFolderId.value = null
+    }
+
+    fun moveToFolder(siteId: Long, folderId: Long?) = viewModelScope.launch { sites.moveToFolder(siteId, folderId) }
+
+    private fun nameProblem(e: Throwable): FolderNameProblem = (e as? FolderNameException)?.reason ?: throw e
 
     /** Engines with a saved key, to warn when a site's engine has none. */
     val keys: StateFlow<Set<EngineId>> = secureKeys.observeKeyPresence().stateIn(viewModelScope, SharingStarted.Eagerly, emptySet())
@@ -77,12 +105,12 @@ class LibraryViewModel @Inject constructor(
 
     fun add(
         name: String, url: String, sourceLang: Lang? = null, targetLang: Lang? = null,
-        engineId: EngineId? = null, model: String? = null,
+        engineId: EngineId? = null, model: String? = null, folderId: Long? = null,
     ) = viewModelScope.launch {
         // https only: an http address is saved as its https upgrade.
         val normalised = WebUrl.https(url) ?: return@launch
         val display = name.trim().ifEmpty { Site.hostOf(normalised).substringBefore('.').replaceFirstChar { it.uppercase() } }
-        val site = Site(name = display, url = normalised, sourceLang = sourceLang, targetLang = targetLang, adBlockEnabled = settings.value.adBlockDefault)
+        val site = Site(name = display, url = normalised, sourceLang = sourceLang, targetLang = targetLang, adBlockEnabled = settings.value.adBlockDefault, folderId = folderId)
         sites.add(withEngine(site, engineId, model))
     }
 

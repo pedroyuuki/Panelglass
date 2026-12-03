@@ -833,4 +833,18 @@
     <string name="error_secure">No se pudo establecer una conexión segura con %1$s</string>
     <string name="error_model_not_found">%1$s no ofrece este modelo con tu clave; elige otro</string>
     <string name="action_try_model">Probar %1$s</string>
+    <string name="folder_new">+ Nueva carpeta</string>
+    <string name="folder_name">Nombre de la carpeta</string>
+    <string name="folder_rename">Renombrar</string>
+    <string name="folder_delete">Eliminar carpeta</string>
+    <string name="folder_delete_body">Los sitios vuelven a la lista principal.</string>
+    <plurals name="folder_count">
+        <item quantity="one">%d sitio</item>
+        <item quantity="many">%d sitios</item>
+        <item quantity="other">%d sitios</item>
+    </plurals>
+    <string name="folder_none">Ninguna</string>
+    <string name="folder_remove_drop">Sacar de la carpeta</string>
+    <string name="folder_name_taken">Ya existe una carpeta con ese nombre</string>
+    <string name="site_folder">Carpeta</string>
 </resources>

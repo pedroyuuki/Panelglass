@@ -817,4 +817,16 @@
     <string name="error_secure">無法與 %1$s 建立安全連線</string>
     <string name="error_model_not_found">%1$s 的此金鑰無法使用該模型，請選擇其他模型</string>
     <string name="action_try_model">試試 %1$s</string>
+    <string name="folder_new">+ 新增資料夾</string>
+    <string name="folder_name">資料夾名稱</string>
+    <string name="folder_rename">重新命名</string>
+    <string name="folder_delete">刪除資料夾</string>
+    <string name="folder_delete_body">其中的網站將回到主清單。</string>
+    <plurals name="folder_count">
+        <item quantity="other">%d 個網站</item>
+    </plurals>
+    <string name="folder_none">無</string>
+    <string name="folder_remove_drop">移出資料夾</string>
+    <string name="folder_name_taken">已有同名資料夾</string>
+    <string name="site_folder">資料夾</string>
 </resources>

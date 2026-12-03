@@ -8,6 +8,8 @@ import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
 import com.smnexstudio.panelglass.core.data.db.PanelglassDb
 import com.smnexstudio.panelglass.core.data.prefs.SettingsRepository
+import com.smnexstudio.panelglass.core.data.repo.FolderNameProblem
+import com.smnexstudio.panelglass.core.data.repo.FolderRepository
 import com.smnexstudio.panelglass.core.data.repo.HistoryRepository
 import com.smnexstudio.panelglass.core.data.repo.SiteRepository
 import com.smnexstudio.panelglass.core.model.EngineFailure
@@ -61,7 +63,7 @@ class LibraryViewModelTest {
         Dispatchers.resetMain()
     }
 
-    private fun vm() = LibraryViewModel(sites, settings, HistoryRepository(db), gemini.engine, gemini.keys)
+    private fun vm() = LibraryViewModel(sites, settings, HistoryRepository(db), gemini.engine, gemini.keys, FolderRepository(db))
     private suspend fun saved() = withTimeout(5_000) { sites.sites.first { it.isNotEmpty() } }
 
     @Test fun anHttpAddressIsSavedAsHttpsAndNamedFromItsHost() = runBlocking<Unit> {
@@ -190,5 +192,47 @@ class LibraryViewModelTest {
         assertTrue(sites.sites.first().single().favorite)
         vm.delete(sites.sites.first().single()).join()
         assertTrue(sites.sites.first().isEmpty())
+    }
+
+    @Test fun createDuplicateReturnsTaken() = runBlocking<Unit> {
+        val vm = vm()
+        assertNull(vm.createFolder("Manga"))
+        assertEquals(FolderNameProblem.TAKEN, vm.createFolder("  manga "))
+        assertEquals(FolderNameProblem.BLANK, vm.createFolder("   "))
+        assertEquals(listOf("Manga"), FolderRepository(db).folders.first().map { it.name })
+    }
+
+    @Test fun renameReportsTakenAndKeepsTheName() = runBlocking<Unit> {
+        val vm = vm()
+        vm.createFolder("A"); vm.createFolder("B")
+        val b = FolderRepository(db).folders.first().first { it.name == "B" }
+        assertEquals(FolderNameProblem.TAKEN, vm.renameFolder(b.id, "a"))
+        assertNull(vm.renameFolder(b.id, "C"))
+        assertEquals(setOf("A", "C"), FolderRepository(db).folders.first().map { it.name }.toSet())
+    }
+
+    @Test fun moveToFolderAndBack() = runBlocking<Unit> {
+        val vm = vm()
+        vm.add("Invented", "https://comics.example.org/").join()
+        vm.createFolder("Manga")
+        val folder = FolderRepository(db).folders.first().single()
+        val site = saved().single()
+        vm.moveToFolder(site.id, folder.id).join()
+        assertEquals(folder.id, sites.sites.first().single().folderId)
+        vm.moveToFolder(site.id, null).join()
+        assertNull(sites.sites.first().single().folderId)
+    }
+
+    @Test fun deleteFolderKeepsSites() = runBlocking<Unit> {
+        val vm = vm()
+        vm.createFolder("Manga")
+        val folder = FolderRepository(db).folders.first().single()
+        vm.openFolder(folder.id)
+        vm.add("Invented", "https://comics.example.org/", folderId = folder.id).join()
+        assertEquals(folder.id, saved().single().folderId)
+        vm.deleteFolder(folder.id).join()
+        assertTrue(FolderRepository(db).folders.first().isEmpty())
+        assertNull(sites.sites.first().single().folderId)
+        assertNull("the list leaves the deleted folder", vm.openFolderId.value)
     }
 }

@@ -833,4 +833,18 @@
     <string name="error_secure">Impossibile stabilire una connessione sicura con %1$s</string>
     <string name="error_model_not_found">%1$s non offre questo modello per la tua chiave; scegline un altro</string>
     <string name="action_try_model">Prova %1$s</string>
+    <string name="folder_new">+ Nuova cartella</string>
+    <string name="folder_name">Nome della cartella</string>
+    <string name="folder_rename">Rinomina</string>
+    <string name="folder_delete">Elimina cartella</string>
+    <string name="folder_delete_body">I siti tornano nell\'elenco principale.</string>
+    <plurals name="folder_count">
+        <item quantity="one">%d sito</item>
+        <item quantity="many">%d siti</item>
+        <item quantity="other">%d siti</item>
+    </plurals>
+    <string name="folder_none">Nessuna</string>
+    <string name="folder_remove_drop">Togli dalla cartella</string>
+    <string name="folder_name_taken">Esiste già una cartella con questo nome</string>
+    <string name="site_folder">Cartella</string>
 </resources>

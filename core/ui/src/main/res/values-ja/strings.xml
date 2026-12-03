@@ -817,4 +817,16 @@
     <string name="error_secure">%1$s に安全に接続できませんでした</string>
     <string name="error_model_not_found">%1$s ではこのキーでこのモデルを使えません。別のモデルを選んでください</string>
     <string name="action_try_model">%1$s を試す</string>
+    <string name="folder_new">+ 新しいフォルダ</string>
+    <string name="folder_name">フォルダ名</string>
+    <string name="folder_rename">名前を変更</string>
+    <string name="folder_delete">フォルダを削除</string>
+    <string name="folder_delete_body">サイトはメインのリストに戻ります。</string>
+    <plurals name="folder_count">
+        <item quantity="other">%d 件のサイト</item>
+    </plurals>
+    <string name="folder_none">なし</string>
+    <string name="folder_remove_drop">フォルダから出す</string>
+    <string name="folder_name_taken">同じ名前のフォルダがすでにあります</string>
+    <string name="site_folder">フォルダ</string>
 </resources>

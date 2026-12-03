@@ -833,4 +833,17 @@
     <string name="error_secure">%1$s से सुरक्षित कनेक्शन नहीं बन सका</string>
     <string name="error_model_not_found">%1$s आपकी कुंजी के लिए यह मॉडल उपलब्ध नहीं कराता; दूसरा चुनें</string>
     <string name="action_try_model">%1$s आज़माएं</string>
+    <string name="folder_new">+ नया फ़ोल्डर</string>
+    <string name="folder_name">फ़ोल्डर का नाम</string>
+    <string name="folder_rename">नाम बदलें</string>
+    <string name="folder_delete">फ़ोल्डर हटाएँ</string>
+    <string name="folder_delete_body">साइटें मुख्य सूची में वापस आ जाएँगी।</string>
+    <plurals name="folder_count">
+        <item quantity="one">%d साइट</item>
+        <item quantity="other">%d साइटें</item>
+    </plurals>
+    <string name="folder_none">कोई नहीं</string>
+    <string name="folder_remove_drop">फ़ोल्डर से निकालें</string>
+    <string name="folder_name_taken">इस नाम का फ़ोल्डर पहले से मौजूद है</string>
+    <string name="site_folder">फ़ोल्डर</string>
 </resources>

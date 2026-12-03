@@ -817,4 +817,16 @@
     <string name="error_secure">Không thể tạo kết nối an toàn tới %1$s</string>
     <string name="error_model_not_found">%1$s không cung cấp mô hình này cho khóa của bạn; hãy chọn mô hình khác</string>
     <string name="action_try_model">Thử %1$s</string>
+    <string name="folder_new">+ Thư mục mới</string>
+    <string name="folder_name">Tên thư mục</string>
+    <string name="folder_rename">Đổi tên</string>
+    <string name="folder_delete">Xóa thư mục</string>
+    <string name="folder_delete_body">Các trang web sẽ quay về danh sách chính.</string>
+    <plurals name="folder_count">
+        <item quantity="other">%d trang web</item>
+    </plurals>
+    <string name="folder_none">Không có</string>
+    <string name="folder_remove_drop">Đưa ra khỏi thư mục</string>
+    <string name="folder_name_taken">Đã có thư mục với tên này</string>
+    <string name="site_folder">Thư mục</string>
 </resources>

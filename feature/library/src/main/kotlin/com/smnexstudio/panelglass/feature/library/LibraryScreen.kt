@@ -15,10 +15,21 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import android.text.format.DateUtils
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.layout.offset
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.unit.IntOffset
+import kotlin.math.roundToInt
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Star
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material.icons.outlined.StarBorder
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -49,6 +60,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.foundation.Image
 import androidx.compose.ui.res.painterResource
 import com.smnexstudio.panelglass.core.model.EngineId
+import com.smnexstudio.panelglass.core.model.Folder
 import com.smnexstudio.panelglass.core.model.Lang
 import com.smnexstudio.panelglass.core.model.Settings
 import com.smnexstudio.panelglass.core.model.Site
@@ -92,7 +104,25 @@ fun LibraryScreen(
     val keys by vm.keys.collectAsStateWithLifecycle()
     val choices by vm.modelChoices.collectAsStateWithLifecycle()
 
+    val folders by vm.folders.collectAsStateWithLifecycle()
+    val openId by vm.openFolderId.collectAsStateWithLifecycle()
+    var newFolder by remember { mutableStateOf(false) }
+    var editingFolder by remember { mutableStateOf<Folder?>(null) }
+    val drag = remember { DragState() }
+    val list = rememberLazyListState()
+    val haptic = LocalHapticFeedback.current
+    val searching = query.isNotBlank()
+    val openFolder = openId?.let { id -> folders.firstOrNull { it.id == id } }
+    BackHandler(enabled = openId != null) { vm.openFolder(null) }
+
     val filtered = if (query.isBlank()) sites else sites.filter { it.name.contains(query, true) || it.host.contains(query, true) }
+
+    // A search lists matching sites from every folder; otherwise the open folder's sites, or those outside any folder.
+    val visible = when {
+        searching -> filtered
+        openId != null -> sites.filter { it.folderId == openId }
+        else -> sites.filter { it.folderId == null }
+    }
 
     Column(Modifier.fillMaxSize().themeBackground(theme)) {
         when (theme) {
@@ -153,20 +183,63 @@ fun LibraryScreen(
             onGo = { if (looksLikeUrl(query)) onOpen(query) },
             modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
         )
-        LazyColumn(Modifier.fillMaxSize(), contentPadding = androidx.compose.foundation.layout.PaddingValues(bottom = 24.dp)) {
-            item { SectionLabel(stringResource(UiR.string.library_all_sites)) }
-            item { DashedRow(stringResource(UiR.string.library_add_site_row), onClick = { adding = true }, modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp)) }
-            items(filtered, key = { "a" + it.id }) { s ->
-                SiteCard(s, onOpen = { onOpenSite(s) }, onFavorite = { vm.toggleFavorite(s) }, onSettings = { configuring = s })
+        Box(
+            Modifier.fillMaxSize().dragArea(drag).dragToFolder(
+                drag,
+                onLift = { haptic.performHapticFeedback(HapticFeedbackType.LongPress) },
+                onDrop = { siteId, target -> vm.moveToFolder(siteId, (target as? DropTarget.Folder)?.id) },
+            ),
+        ) {
+            LazyColumn(Modifier.fillMaxSize(), state = list, contentPadding = androidx.compose.foundation.layout.PaddingValues(bottom = 24.dp)) {
+                if (openFolder != null && !searching) {
+                    item(key = "header") { FolderHeader(openFolder.name, onBack = { vm.openFolder(null) }) }
+                } else {
+                    item(key = "label") { SectionLabel(stringResource(UiR.string.library_all_sites)) }
+                }
+                if (openId == null && !searching) {
+                    items(folders, key = { "f" + it.id }) { f ->
+                        FolderCard(
+                            f, count = sites.count { it.folderId == f.id }, highlighted = drag.hover == DropTarget.Folder(f.id),
+                            onOpen = { vm.openFolder(f.id) }, onLong = { editingFolder = f },
+                            modifier = Modifier.asDropTarget(drag, DropTarget.Folder(f.id)),
+                        )
+                    }
+                    item(key = "newFolder") { DashedRow(stringResource(UiR.string.folder_new), onClick = { newFolder = true }, modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp)) }
+                }
+                item(key = "add") { DashedRow(stringResource(UiR.string.library_add_site_row), onClick = { adding = true }, modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp)) }
+                items(visible, key = { "a" + it.id }) { s ->
+                    SiteCard(
+                        s, onOpen = { onOpenSite(s) }, onFavorite = { vm.toggleFavorite(s) }, onSettings = { configuring = s },
+                        modifier = Modifier.liftable(drag, s.id).alpha(if (drag.draggingId == s.id) 0.35f else 1f),
+                    )
+                }
+                if (sites.isEmpty()) item(key = "empty") {
+                    Text(
+                        stringResource(UiR.string.library_empty),
+                        style = MaterialTheme.typography.bodySmall, color = Tokens.InkSoft,
+                        modifier = Modifier.padding(16.dp),
+                    )
+                }
             }
-            if (sites.isEmpty()) item {
-                Text(
-                    stringResource(UiR.string.library_empty),
-                    style = MaterialTheme.typography.bodySmall, color = Tokens.InkSoft,
-                    modifier = Modifier.padding(16.dp),
+            AutoScrollWhileDragging(drag, list)
+            if (drag.draggingId != null && openId != null) RootDropRow(drag.hover == DropTarget.Root, Modifier.align(Alignment.TopCenter).asDropTarget(drag, DropTarget.Root))
+            val lifted = sites.firstOrNull { it.id == drag.draggingId }
+            if (lifted != null) {
+                val density = LocalDensity.current
+                SiteCard(
+                    lifted, onOpen = {}, onFavorite = {}, onSettings = {},
+                    modifier = Modifier
+                        .offset { IntOffset((drag.pointer.x - drag.origin.x - drag.grab.x).roundToInt(), (drag.pointer.y - drag.origin.y - drag.grab.y).roundToInt()) }
+                        .width(with(density) { drag.cardSize.width.toDp() })
+                        .graphicsLayer { alpha = 0.92f; shadowElevation = 12.dp.toPx() },
                 )
             }
         }
+    }
+
+    if (newFolder) NewFolderDialog(onDismiss = { newFolder = false }, onCreate = vm::createFolder)
+    editingFolder?.let { f ->
+        FolderSheet(f, onDismiss = { editingFolder = null }, onRename = { vm.renameFolder(f.id, it) }, onDelete = { vm.deleteFolder(f.id) })
     }
 
     if (adding) AddSiteDialog(
@@ -178,7 +251,7 @@ fun LibraryScreen(
         onDismiss = { adding = false },
     ) { n, u, src, tgt, engine, model ->
         // Only what differs from Settings is pinned to the site; otherwise it follows Settings.
-        vm.add(n, u, src.takeIf { it != settings.defaultSourceLang }, tgt.takeIf { it != settings.defaultTargetLang }, engine, model)
+        vm.add(n, u, src.takeIf { it != settings.defaultSourceLang }, tgt.takeIf { it != settings.defaultTargetLang }, engine, model, folderId = openId)
         adding = false
     }
 
@@ -189,6 +262,8 @@ fun LibraryScreen(
                 settings = settings,
                 keys = keys,
                 choices = choices,
+                folders = folders,
+                onMoveToFolder = { vm.moveToFolder(site.id, it) },
                 onLoadModels = vm::loadModels,
                 onSave = { vm.saveFromSheet(it); configuring = null },
                 onRestart = { vm.restartReading(site); configuring = null },
@@ -322,7 +397,7 @@ private fun AddSiteDialog(
 }
 
 @Composable
-private fun TokenField(value: String, onChange: (String) -> Unit, label: String) {
+internal fun TokenField(value: String, onChange: (String) -> Unit, label: String) {
     OutlinedTextField(
         value = value, onValueChange = onChange, label = { Text(label) }, singleLine = true,
         shape = RoundedCornerShape(14.dp), modifier = Modifier.fillMaxWidth(),
@@ -340,6 +415,8 @@ fun SiteConfigSheet(
     settings: Settings,
     keys: Set<EngineId>,
     choices: ModelChoices,
+    folders: List<Folder>,
+    onMoveToFolder: (Long?) -> Unit,
     onLoadModels: (EngineId) -> Unit,
     onSave: (Site) -> Unit,
     onRestart: () -> Unit,
@@ -348,6 +425,8 @@ fun SiteConfigSheet(
     var draft by remember(site) { mutableStateOf(site) }
     var name by remember(site) { mutableStateOf(site.name) }
     var url by remember(site) { mutableStateOf(site.url) }
+    // Moving is immediate (not part of Save), so the row keeps its own copy of where the site is.
+    var folderId by remember(site) { mutableStateOf(site.folderId) }
     var pickSrc by remember { mutableStateOf(false) }
     var pickTgt by remember { mutableStateOf(false) }
 
@@ -376,6 +455,8 @@ fun SiteConfigSheet(
         )
         SectionLabel(stringResource(UiR.string.section_browsing), inset = 0.dp)
         TokenCard {
+            FolderPicker(folders, folderId) { folderId = it; onMoveToFolder(it) }
+            CardDivider()
             ToggleCardRow(stringResource(UiR.string.site_favorite), draft.favorite) { draft = draft.copy(favorite = it) }
             CardDivider()
             ToggleCardRow(stringResource(UiR.string.block_ads), draft.adBlockEnabled) { draft = draft.copy(adBlockEnabled = it) }
@@ -394,4 +475,15 @@ fun SiteConfigSheet(
 
     if (pickSrc) ChoiceSheet(stringResource(UiR.string.lang_source), Lang.sourceChoices, draft.sourceLang ?: settings.defaultSourceLang, { it.uiName() }, onPick = { draft = draft.copy(sourceLang = it.takeIf { l -> l != settings.defaultSourceLang }) }, onDismiss = { pickSrc = false })
     if (pickTgt) ChoiceSheet(stringResource(UiR.string.lang_target), Lang.targetChoices, draft.targetLang ?: settings.defaultTargetLang, { it.uiName() }, onPick = { draft = draft.copy(targetLang = it.takeIf { l -> l != settings.defaultTargetLang }) }, onDismiss = { pickTgt = false })
+}
+
+/** The open folder's heading: "‹ Name", back to the library root. */
+@Composable
+private fun FolderHeader(name: String, onBack: () -> Unit) {
+    Row(Modifier.fillMaxWidth().padding(start = 8.dp, end = 16.dp, top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+        IconButton(onClick = onBack) {
+            Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(UiR.string.cd_back), tint = Tokens.Ink)
+        }
+        Text(name, style = MaterialTheme.typography.titleLarge, color = Tokens.Ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
+    }
 }

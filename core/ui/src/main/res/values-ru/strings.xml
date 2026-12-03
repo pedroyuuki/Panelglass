@@ -865,4 +865,19 @@
     <string name="error_secure">Не удалось установить защищённое соединение с %1$s</string>
     <string name="error_model_not_found">%1$s не предоставляет эту модель для вашего ключа; выберите другую</string>
     <string name="action_try_model">Попробовать %1$s</string>
+    <string name="folder_new">+ Новая папка</string>
+    <string name="folder_name">Название папки</string>
+    <string name="folder_rename">Переименовать</string>
+    <string name="folder_delete">Удалить папку</string>
+    <string name="folder_delete_body">Сайты вернутся в основной список.</string>
+    <plurals name="folder_count">
+        <item quantity="one">%d сайт</item>
+        <item quantity="few">%d сайта</item>
+        <item quantity="many">%d сайтов</item>
+        <item quantity="other">%d сайта</item>
+    </plurals>
+    <string name="folder_none">Нет</string>
+    <string name="folder_remove_drop">Убрать из папки</string>
+    <string name="folder_name_taken">Папка с таким названием уже существует</string>
+    <string name="site_folder">Папка</string>
 </resources>

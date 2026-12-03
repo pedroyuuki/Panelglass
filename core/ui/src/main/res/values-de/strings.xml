@@ -833,4 +833,17 @@
     <string name="error_secure">Sichere Verbindung zu %1$s nicht möglich</string>
     <string name="error_model_not_found">%1$s bietet dieses Modell für deinen Schlüssel nicht an; wähle ein anderes</string>
     <string name="action_try_model">%1$s versuchen</string>
+    <string name="folder_new">+ Neuer Ordner</string>
+    <string name="folder_name">Ordnername</string>
+    <string name="folder_rename">Umbenennen</string>
+    <string name="folder_delete">Ordner löschen</string>
+    <string name="folder_delete_body">Die Websites kommen zurück in die Hauptliste.</string>
+    <plurals name="folder_count">
+        <item quantity="one">%d Website</item>
+        <item quantity="other">%d Websites</item>
+    </plurals>
+    <string name="folder_none">Keiner</string>
+    <string name="folder_remove_drop">Aus dem Ordner nehmen</string>
+    <string name="folder_name_taken">Ein Ordner mit diesem Namen existiert bereits</string>
+    <string name="site_folder">Ordner</string>
 </resources>
