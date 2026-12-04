@@ -189,6 +189,65 @@ class RegistryAndQwenTest {
         assertTrue(LocalPrompt.replyComplete("x".repeat(LocalPrompt.maxReplyChars(items) + 1), items))
     }
 
+    // ---- streamed replies: which items are final before the reply ends ---------------------------------------
+
+    @Test
+    fun aLineIsFinishedOnlyOnceANewlineClosesIt() {
+        val items = items(3)
+        assertEquals(emptyMap<Int, String>(), LocalPrompt.finishedItems("0: Hel", items, Lang.EN))
+        assertEquals(mapOf(0 to "Hello."), LocalPrompt.finishedItems("0: Hello.\n1: Wh", items, Lang.EN))
+        assertEquals(mapOf(0 to "Hello.", 1 to "Where?"), LocalPrompt.finishedItems("0: Hello.\n1: Where?\n", items, Lang.EN))
+    }
+
+    @Test
+    fun finishedLinesAreFilteredAsTheWholeReplyIs() {
+        val items = items(4)
+        // An echo, a number nobody asked for and a repeat are not shown early; the echo is left to the per-item retry.
+        val partial = "0: Hello.\n1: まだ日本語だ\n9: invented\n0: Again\n2: \"Fine.\"\n3: Fo"
+        assertEquals(mapOf(0 to "Hello.", 2 to "Fine."), LocalPrompt.finishedItems(partial, items, Lang.EN))
+        // Whatever is shown early is exactly what the whole reply gives that item.
+        val whole = LocalPrompt.parse("$partial ur", items, Lang.EN)
+        LocalPrompt.finishedItems(partial, items, Lang.EN).forEach { (i, t) -> assertEquals(t, whole[i]) }
+        // A stray script is rejected as parse rejects it.
+        assertEquals(emptyMap<Int, String>(), LocalPrompt.finishedItems("0: of course もちろん\n", items, Lang.EN))
+    }
+
+    @Test
+    fun theOldJsonShapeIsNeverStreamed() {
+        assertEquals(emptyMap<Int, String>(), LocalPrompt.finishedItems("[{\"i\":0,\"text\":\"a\"},\n", items(2), Lang.EN))
+    }
+
+    /** Streams [reply] to the engine's stop check a few characters at a time, recording what had been handed on at each step. */
+    private class StreamingRunner(private val reply: String, private val retry: String = "") : LlmRunner {
+        val seenAt = ArrayList<Pair<Int, Int>>()   // (chars streamed, items handed on so far)
+        var handed: () -> Int = { 0 }
+        override suspend fun complete(prompt: ChatPrompt): String = complete(prompt) { false }
+        override suspend fun complete(prompt: ChatPrompt, done: (String) -> Boolean): String {
+            if (!prompt.user.contains(": ")) return retry
+            var k = 0
+            while (k < reply.length) {
+                k = minOf(reply.length, k + 3)
+                seenAt += k to handed()
+                if (done(reply.substring(0, k))) break
+            }
+            return reply.substring(0, k)
+        }
+    }
+
+    @Test
+    fun eachItemIsHandedOnAsItsLineIsClosedAndOnlyOnce() = runBlocking {
+        val reply = "0: One\n1: 日本語のまま\n2: Three\n3: Four"
+        val runner = StreamingRunner(reply, retry = "Two")
+        qwen.runnerFactory = { runner }
+        val got = ArrayList<Pair<Int, String>>()
+        runner.handed = { synchronized(got) { got.size } }
+        val out = qwen.translate(TranslateRequest(items(4), Lang.JA, Lang.EN)) { synchronized(got) { got += it.i to it.text } }
+        assertEquals(listOf("One", "Two", "Three", "Four"), out.map { it.text })
+        // Item 0 went out before the reply was half written; the echoed item 1 only after its per-item retry.
+        assertEquals(listOf(0 to "One", 2 to "Three", 3 to "Four", 1 to "Two"), got)
+        assertTrue(runner.seenAt.any { (chars, handed) -> chars < reply.length / 2 && handed == 1 })
+    }
+
     @Test
     fun missingModelIsATypedFailure() = runBlocking {
         val e = try { qwen.translate(TranslateRequest(items(1), Lang.JA, Lang.EN)); null } catch (e: EngineException) { e }

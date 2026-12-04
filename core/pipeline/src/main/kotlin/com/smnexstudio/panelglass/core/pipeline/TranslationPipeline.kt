@@ -8,6 +8,7 @@ import com.smnexstudio.panelglass.core.data.repo.GlossaryRepository
 import com.smnexstudio.panelglass.core.engine.BatchingTranslator
 import com.smnexstudio.panelglass.core.engine.EngineRegistry
 import com.smnexstudio.panelglass.core.engine.PromptParts
+import com.smnexstudio.panelglass.core.engine.Reading
 import com.smnexstudio.panelglass.core.engine.TranslateJob
 import com.smnexstudio.panelglass.core.model.ContextPair
 import com.smnexstudio.panelglass.core.model.EngineException
@@ -28,12 +29,16 @@ import com.smnexstudio.panelglass.core.ocr.TextDetector
 import com.smnexstudio.panelglass.core.ocr.raster.Gray
 import com.smnexstudio.panelglass.core.render.RegionRenderer
 import dagger.hilt.android.qualifiers.ApplicationContext
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.TimeoutCancellationException
+import kotlinx.coroutines.async
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Semaphore
@@ -225,14 +230,14 @@ class TranslationPipeline @Inject constructor(
             // ---- translate + render --------------------------------------------------------------
             val patches = ArrayList<Patch>()
             var renderMs = 0L
-            val outcome = translateGroups(regions, crops, cfg, priorContext, started, onStage) { group, translated ->
-                // ---- render + encode: the engine call is spent, so this group is finished even if cancelled --
+            val outcome = translateGroups(regions, crops, cfg, priorContext, started, onStage) { ready, translated ->
+                // ---- render + encode: the engine call is spent, so these regions are finished even if cancelled --
                 val renderStart = elapsed(started)
                 withContext(NonCancellable) {
                     onStage(Stage.RENDER)
                     gates.render.withPermit {
                         val canvas = src
-                        for (i in group) {
+                        for (i in ready) {
                             val region = regions[i]
                             val text = translated[i]
                             dump?.region(i, region, null, text)
@@ -289,40 +294,74 @@ class TranslationPipeline @Inject constructor(
     /**
      * The translate stage both entry points share. One engine call per image, except the on-device model: there a page
      * of bubbles is one long generation, so it runs in reading-order groups of [LOCAL_GROUP], each with its own
-     * watchdog and the previous group's last lines as continuity context. [onGroup] runs as each group returns (the
-     * reader renders it at once). Unread regions are swapped in [regions] for what the engine read. [cfg] is already
-     * resolved by [SeriesResolver.resolve].
+     * watchdog and the previous group's last lines as continuity context. [onReady] gets regions as their translation
+     * is final (the reader renders them at once): each region the engine streams ahead of its call's end, then the
+     * rest of the group when the call returns; every region exactly once, its [translated] entry already set. Unread
+     * regions are swapped in [regions] for what the engine read. [cfg] is already resolved by [SeriesResolver.resolve].
      */
     private suspend fun translateGroups(
         regions: MutableList<TextRegion>, crops: Map<Int, Bitmap>, cfg: TranslateConfig, priorContext: List<ContextPair>,
         started: Long, onStage: (Stage) -> Unit, timeoutMs: Long = stageTimeoutMs,
-        onGroup: suspend (group: List<Int>, translated: Array<String?>) -> Unit,
+        onReady: suspend (ready: List<Int>, translated: Array<String?>) -> Unit,
     ): GroupsOutcome {
         val groups = if (cfg.engineId.isLocalLlm && regions.size > LOCAL_GROUP)
             regions.indices.chunked(LOCAL_GROUP) else listOf(regions.indices.toList())
         val translated = arrayOfNulls<String>(regions.size)
+        val done = BooleanArray(regions.size)
+        suspend fun ready(indices: List<Int>) {
+            val fresh = indices.filter { !done[it] }
+            if (fresh.isEmpty()) return
+            fresh.forEach { done[it] = true }
+            onReady(fresh, translated)
+        }
         var context = priorContext
         var translateStart = -1L; var translateMs = 0L
         for (group in groups) {
             val groupCrops = group.withIndex().mapNotNull { (k, idx) -> crops[idx]?.let { k to it } }.toMap()
-            val job = TranslateJob("", cfg, group.map { regions[it] }, groupCrops, context, immediate = true)
-            // The stage flips, and the clock starts, only once this image holds a permit and the warm-up is over:
-            // an image still queued has spent nothing, so Stop and engine changes may still cancel it.
-            var groupStart = 0L
-            val out = gates.translate(cfg.engineId).withPermit {
-                awaitWarm(cfg)
-                groupStart = elapsed(started)
-                if (translateStart < 0) translateStart = groupStart
-                onStage(Stage.TRANSLATE)
-                watchdog(Stage.TRANSLATE, cfg.engineId, timeoutMs) { translator.translateReading(job) }
+            // Streamed items, from the engine's thread to this coroutine: rendering never happens on the runtime's thread.
+            val early = Channel<Pair<Int, Reading>>(Channel.UNLIMITED)
+            val job = TranslateJob("", cfg, group.map { regions[it] }, groupCrops, context, immediate = true, onItem = { k, r -> early.trySend(group[k] to r) })
+            val out = coroutineScope {
+                val call = async {
+                    try {
+                        // The stage flips, and the clock starts, only once this image holds a permit and the warm-up is
+                        // over: an image still queued has spent nothing, so Stop and engine changes may still cancel it.
+                        gates.translate(cfg.engineId).withPermit {
+                            awaitWarm(cfg)
+                            val groupStart = elapsed(started)
+                            if (translateStart < 0) translateStart = groupStart
+                            onStage(Stage.TRANSLATE)
+                            watchdog(Stage.TRANSLATE, cfg.engineId, timeoutMs) { translator.translateReading(job) }
+                                .also { translateMs += elapsed(started) - groupStart }
+                        }
+                    } finally {
+                        early.close()
+                    }
+                }
+                try {
+                    for ((idx, r) in early) {
+                        translated[idx] = r.text.takeIf { it.isNotBlank() }
+                        ready(listOf(idx))
+                    }
+                } catch (e: CancellationException) {
+                    // Stopped or failed mid-call: what the engine already finished is paid for and is still shown.
+                    withContext(NonCancellable) {
+                        while (true) {
+                            val (idx, r) = early.tryReceive().getOrNull() ?: break
+                            translated[idx] = r.text.takeIf { it.isNotBlank() }
+                            ready(listOf(idx))
+                        }
+                    }
+                    throw e
+                }
+                call.await()
             }
-            translateMs += elapsed(started) - groupStart
             group.forEachIndexed { k, idx ->
                 translated[idx] = out[k]?.text?.takeIf { it.isNotBlank() }
                 // What the engine read replaces the placeholder: continuity context, the dump, and the glyph size.
                 if (regions[idx].unread) regions[idx] = withReading(regions[idx], out[k]?.source, cfg.src)
             }
-            onGroup(group, translated)
+            ready(group)
             context = (context + group.mapNotNull { idx -> translated[idx]?.takeIf { it.isNotBlank() }?.let { ContextPair(regions[idx].text, it) } }).takeLast(PromptParts.CONTEXT_LINES)
         }
         return GroupsOutcome(translated, translateStart, translateMs, groups.size, context)

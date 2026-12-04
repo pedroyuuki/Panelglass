@@ -156,13 +156,20 @@ class LocalLlmEngine(
     }
     private var warmed = false
 
-    override suspend fun translate(req: TranslateRequest): List<TranslatedItem> {
+    override suspend fun translate(req: TranslateRequest): List<TranslatedItem> = translate(req) { }
+
+    /**
+     * [onItem] gets each item the moment its line of the streamed reply is closed (and passes [LocalPrompt.parse]'s
+     * filters), or as its per-item retry returns: the reader letters that bubble while the model writes the next. It
+     * runs on the runtime's own callback thread and must only hand the item on; the returned list is unchanged.
+     */
+    override suspend fun translate(req: TranslateRequest, onItem: (TranslatedItem) -> Unit): List<TranslatedItem> {
         if (req.items.isEmpty()) return emptyList()
         try {
             return lock.withLock {
                 val r = ensureRunner()
                 val out = ArrayList<TranslatedItem>(req.items.size)
-                for (chunk in chunk(r, req)) out += translateChunk(r, req.withItems(chunk))
+                for (chunk in chunk(r, req)) out += translateChunk(r, req.withItems(chunk), onItem)
                 out
             }
         } finally {
@@ -198,11 +205,27 @@ class LocalLlmEngine(
      * back untranslated) cost a plain per-item generation each. There is no whole-chunk repair round: on a small
      * model that doubled the time of exactly the calls that were already going wrong.
      */
-    private suspend fun translateChunk(r: LlmRunner, req: TranslateRequest): List<TranslatedItem> {
-        val reply = run(r, LocalPrompt.chat(LocalPrompt.system(req), LocalPrompt.payload(req.items))) { LocalPrompt.replyComplete(it, req.items) }
+    private suspend fun translateChunk(r: LlmRunner, req: TranslateRequest, onItem: (TranslatedItem) -> Unit = {}): List<TranslatedItem> {
+        // Each item is handed on once: from the stream (the runtime's thread), then at the end (this one), never both.
+        val sent = java.util.concurrent.ConcurrentHashMap.newKeySet<Int>()
+        fun send(i: Int, text: String) {
+            if (sent.add(i)) runCatching { onItem(TranslatedItem(i, text)) }
+        }
+        var closedLines = 0
+        val reply = run(r, LocalPrompt.chat(LocalPrompt.system(req), LocalPrompt.payload(req.items))) { soFar ->
+            // Only when a line has just been closed: the reply is re-read whole, which per token would be waste.
+            val lines = soFar.count { it == '\n' }
+            if (lines > closedLines) {
+                closedLines = lines
+                LocalPrompt.finishedItems(ByteLevel.repair(soFar), req.items, req.tgt).forEach { (i, t) -> send(i, t) }
+            }
+            LocalPrompt.replyComplete(soFar, req.items)
+        }
         val got = LocalPrompt.parse(reply, req.items, req.tgt)
         if (got.size < req.items.size) android.util.Log.i(TAG, "${model.name}: reply covered ${got.size}/${req.items.size} items")
-        return req.items.map { item -> TranslatedItem(item.i, got[item.i] ?: plain(r, item, req)) }
+        // The last line (no newline after it) is final now that the reply has ended.
+        got.forEach { (i, t) -> send(i, t) }
+        return req.items.map { item -> TranslatedItem(item.i, got[item.i] ?: plain(r, item, req).also { send(item.i, it) }) }
     }
 
     private suspend fun plain(r: LlmRunner, item: RegionItem, req: TranslateRequest): String {
@@ -303,6 +326,28 @@ object LocalPrompt {
      * A reply in the old JSON shape is accepted too.
      */
     fun parse(reply: String, items: List<RegionItem>, tgt: Lang): Map<Int, String> {
+        val out = numbered(reply, items, tgt)
+        if (out.isEmpty() && reply.contains('[')) {
+            runCatching { LlmContract.parse(EngineId.QWEN15_LOCAL, reply, items) }.getOrNull()?.forEach { if (it.text.isNotBlank()) out[it.i] = clean(it.text) }
+        }
+        return accepted(out, tgt)
+    }
+
+    /**
+     * The items a reply still being generated has already answered for good: the lines a newline has closed (the one
+     * being written may still grow), read and filtered exactly as [parse] reads them, so an item shown from here gets
+     * the same text [parse] gives it once the reply has ended. A line [parse] would reject (echo, stray script, a number
+     * not asked for, a repeat) is not here either: it is left to the per-item retry. The old JSON shape is never
+     * streamed (it is only whole at the end).
+     */
+    fun finishedItems(partial: String, items: List<RegionItem>, tgt: Lang): Map<Int, String> {
+        val end = partial.lastIndexOf('\n')
+        if (end < 0) return emptyMap()
+        return accepted(numbered(partial.substring(0, end), items, tgt), tgt)
+    }
+
+    /** Each asked-for number's first non-empty `N: text` line, cleaned, before the [accepted] filter. */
+    private fun numbered(reply: String, items: List<RegionItem>, tgt: Lang): HashMap<Int, String> {
         val want = items.map { it.i }.toSet()
         val byI = items.associateBy { it.i }
         val out = HashMap<Int, String>()
@@ -313,11 +358,14 @@ object LocalPrompt {
             val text = withoutSource(clean(m.groupValues[2]), byI[i]?.text.orEmpty(), tgt)
             if (text.isNotEmpty()) out[i] = text
         }
-        if (out.isEmpty() && reply.contains('[')) {
-            runCatching { LlmContract.parse(EngineId.QWEN15_LOCAL, reply, items) }.getOrNull()?.forEach { if (it.text.isNotBlank()) out[it.i] = clean(it.text) }
-        }
-        // A line holding another writing system than the target's is an echo, or a switch of language mid-sentence (on a
-        // phone run 물론 came back as もちろん, and "deeply" as गहराई, inside English lines): retried alone, not lettered.
+        return out
+    }
+
+    /**
+     * A line holding another writing system than the target's is an echo, or a switch of language mid-sentence (on a
+     * phone run 물론 came back as もちろん, and "deeply" as गहराई, inside English lines): retried alone, not lettered.
+     */
+    private fun accepted(out: HashMap<Int, String>, tgt: Lang): Map<Int, String> {
         out.entries.removeAll { (_, t) -> (tgt !in CJK_TARGETS && isEcho(t)) || hasStrayScript(t, tgt) }
         return out
     }

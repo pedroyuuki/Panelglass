@@ -50,6 +50,13 @@ class TranslateJob(
      * one (the reader's viewport, a Studio page), and nothing else is coming to join it.
      */
     val immediate: Boolean = false,
+    /**
+     * Called with a region's index in [regions] and its reading as soon as the engine has it, before the whole call
+     * returns (an on-device model's streamed line); at most once per region, with exactly what the result will hold
+     * for it. Runs on whatever thread the engine reports from (the runtime's own): only hand the item on. Engines
+     * that cannot stream never call it; the result is complete either way.
+     */
+    val onItem: ((index: Int, reading: Reading) -> Unit)? = null,
 )
 
 /** A region's translation, and what the engine read when the region was [TextRegion.unread]. */
@@ -85,6 +92,10 @@ class BatchingTranslator @Inject constructor(
         /** Set when the caller stopped waiting; the batch it was flushed into is cancelled once every member is. */
         @Volatile var withdrawn = false
         @Volatile var batch: Batch? = null
+        /** Where an early (streamed) result goes: every region of the job that shares this item. */
+        @Volatile var onEarly: ((Reading) -> Unit)? = null
+        /** Set once the early result went out, so a retried call cannot send it twice. */
+        val early = java.util.concurrent.atomic.AtomicBoolean(false)
     }
 
     private class Batch(val members: List<Pending>) {
@@ -139,6 +150,12 @@ class BatchingTranslator @Inject constructor(
         }
         if (pending.isEmpty()) return out.toList()
 
+        job.onItem?.let { onItem ->
+            // A de-duplicated item answers every region that shares it.
+            pending.groupBy({ it.second }, { it.first }).forEach { (p, indices) ->
+                p.onEarly = { r -> indices.forEach { onItem(it, r) } }
+            }
+        }
         val mine = pending.map { it.second }.distinct()
         enqueue(cfg.engineId, mine, job.immediate)
         try {
@@ -238,7 +255,8 @@ class BatchingTranslator @Inject constructor(
         var attempt = 0
         while (true) {
             try {
-                val result = engine.translate(req).associateBy { it.i }
+                val streaming = batch.any { it.onEarly != null }
+                val result = (if (streaming) engine.translate(req) { got -> early(batch, got) } else engine.translate(req)).associateBy { it.i }
                 batch.forEachIndexed { idx, p ->
                     val got = result[idx]
                     p.result.complete(Reading(got?.text?.takeIf { it.isNotBlank() } ?: p.item.text, got?.source))
@@ -257,6 +275,16 @@ class BatchingTranslator @Inject constructor(
                 return
             }
         }
+    }
+
+    /**
+     * An item the engine finished before the call returned: its member's [Pending.onEarly] gets the same [Reading] the
+     * result will complete it with (a blank one is left for the end, which falls back to the source text).
+     */
+    private fun early(batch: List<Pending>, got: com.smnexstudio.panelglass.core.model.TranslatedItem) {
+        val p = batch.getOrNull(got.i) ?: return
+        if (got.text.isBlank() || !p.early.compareAndSet(false, true)) return
+        runCatching { p.onEarly?.invoke(Reading(got.text, got.source)) }
     }
 
     companion object {

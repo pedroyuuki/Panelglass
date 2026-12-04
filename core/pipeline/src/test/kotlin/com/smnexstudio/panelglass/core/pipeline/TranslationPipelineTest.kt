@@ -55,6 +55,7 @@ import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.serialization.json.Json
 import okhttp3.OkHttpClient
 import org.junit.After
@@ -119,7 +120,7 @@ class TranslationPipelineTest {
         root.deleteRecursively()
     }
 
-    private fun useRunner(r: LlmRunner) { locals[LocalModel.QWEN15].runnerFactory = { r } }
+    private fun useRunner(r: LlmRunner) { locals[LocalModel.QWEN15].run { release(); runnerFactory = { r } } }
 
     // ---- fixtures --------------------------------------------------------------------------------------------
 
@@ -135,15 +136,45 @@ class TranslationPipelineTest {
     private val textBox = IntRect(262, 492, 534, 602)
     private val balloon = IntRect(200, 380, 600, 720)
 
+    /** A balloon of [many], with the text box inside it and what it says. */
+    private class Balloon(val balloon: IntRect, val text: IntRect, val says: String)
+
+    /** [n] balloons in two columns on an 800 × 1000 page, each saying "line k". */
+    private fun many(n: Int): List<Balloon> = List(n) { k ->
+        val l = 40 + (k % 2) * 380; val t = 40 + (k / 2) * 300
+        Balloon(IntRect(l, t, l + 320, t + 240), IntRect(l + 60, t + 90, l + 260, t + 150), "line $k")
+    }
+
+    /** A grey page with [balloons] drawn as white ovals holding dark "lettering". */
+    private fun pageOf(balloons: List<Balloon>, w: Int = 800, h: Int = 1000): Bitmap = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888).apply {
+        eraseColor(Color.rgb(170, 170, 170))
+        val c = Canvas(this)
+        val white = Paint().apply { color = Color.WHITE; isAntiAlias = true }
+        val ink = Paint().apply { color = Color.BLACK }
+        for (b in balloons) {
+            c.drawOval(b.balloon.left.toFloat(), b.balloon.top.toFloat(), b.balloon.right.toFloat(), b.balloon.bottom.toFloat(), white)
+            var x = b.text.left + 8
+            while (x + 22 < b.text.right) { c.drawRect(x.toFloat(), b.text.top + 10f, x + 22f, b.text.bottom - 10f, ink); x += 32 }
+        }
+    }
+
     private class ScriptedDetector : TextDetector {
         var calls = 0
         var text = "kou otsu hei"
+        /** When set, these balloons instead of the single one. */
+        var balloons: List<Balloon>? = null
         override suspend fun detect(bitmap: Bitmap, lang: Lang): List<TextLine> = error("the pipeline asks for whole pages")
         override suspend fun detectPage(bitmap: Bitmap, lang: Lang): PageDetection {
             calls++
             // Boxes in the detector's own (possibly scaled) pixels: scale from the 800 px page.
             val s = bitmap.width / 800f
             fun sc(r: IntRect) = IntRect((r.left * s).toInt(), (r.top * s).toInt(), (r.right * s).toInt(), (r.bottom * s).toInt())
+            balloons?.let { bs ->
+                return PageDetection(
+                    lines = bs.map { TextLine(sc(it.text), it.says) },
+                    boxes = bs.flatMap { listOf(TextBox(sc(it.balloon), BoxKind.BUBBLE, 0.9f), TextBox(sc(it.text), BoxKind.TEXT_BUBBLE, 0.9f)) },
+                )
+            }
             return PageDetection(
                 lines = listOf(TextLine(sc(IntRect(262, 492, 534, 602)), text)),
                 boxes = listOf(TextBox(sc(IntRect(200, 380, 600, 720)), BoxKind.BUBBLE, 0.9f), TextBox(sc(IntRect(262, 492, 534, 602)), BoxKind.TEXT_BUBBLE, 0.9f)),
@@ -161,6 +192,31 @@ class TranslationPipelineTest {
             if (prompt.user == WARM_UP) return "OK"
             calls++
             return item.findAll(prompt.user).joinToString("\n") { m -> "${m.groupValues[1]}: T:${m.groupValues[2]}" }
+        }
+    }
+
+    /**
+     * Echoes as [EchoRunner] does, but streams the reply to the engine one closed line at a time and, after each, waits
+     * (bounded) for the pipeline to have put that bubble's patch out: [earlyPatches] holds, per call, how many patches
+     * came out while the generation was still running.
+     */
+    private class StreamingEchoRunner(private val patches: () -> Int) : LlmRunner {
+        var calls = 0
+        val earlyPatches = ArrayList<Int>()
+        private val item = Regex("(?m)^(\\d+): (?:\\(SFX\\) )?(.*)$")
+        override suspend fun complete(prompt: ChatPrompt): String = complete(prompt) { false }
+        override suspend fun complete(prompt: ChatPrompt, done: (String) -> Boolean): String {
+            if (prompt.user == WARM_UP) return "OK"
+            calls++
+            val before = patches()
+            var soFar = ""
+            for ((k, m) in item.findAll(prompt.user).withIndex()) {
+                soFar += "${m.groupValues[1]}: T:${m.groupValues[2]}\n"
+                done(soFar)
+                withTimeoutOrNull(5_000) { while (patches() < before + k + 1) delay(5) }
+            }
+            earlyPatches += patches() - before
+            return soFar
         }
     }
 
@@ -290,6 +346,33 @@ class TranslationPipelineTest {
         assertEquals(SkipReason.NO_REGIONS, r.getOrThrow().skippedReason)
         assertEquals(0, runner.calls)
         assertTrue(textBox.area > 0)
+    }
+
+    /** Runs [bmp] collecting patches in a list the runner may count from its own thread. */
+    private suspend fun runCounting(bmp: Bitmap, patches: MutableList<Patch>, c: TranslateConfig = cfg, bypass: Boolean = false) =
+        pipeline.translate(ImageSource.Native(bmp), c, imageId = "img", bypassCache = bypass) { synchronized(patches) { patches += it } }
+
+    /** A local model streaming its reply: each bubble is lettered as its line closes, once, and the result is as before. */
+    @Test fun aStreamedLineIsRenderedBeforeItsGroupEndsAndOnlyOnce() = runBlocking<Unit> {
+        val balloons = many(5)
+        detector.balloons = balloons
+        // The same page with a model that answers only at the end: the reference.
+        val echo = EchoRunner().also { useRunner(it) }
+        val ref = mutableListOf<Patch>()
+        val expected = runCounting(pageOf(balloons), ref).getOrThrow()
+        assertEquals(5, expected.regionCount)
+        assertEquals(2, echo.calls)
+
+        val patches = mutableListOf<Patch>()
+        val runner = StreamingEchoRunner { synchronized(patches) { patches.size } }.also { useRunner(it) }
+        val got = runCounting(pageOf(balloons), patches, bypass = true).getOrThrow()
+        // Groups of four and one: every bubble came out while its group's generation was still running.
+        assertEquals(listOf(4, 1), runner.earlyPatches)
+        assertEquals(expected.patchCount, got.patchCount)
+        assertEquals(5, patches.size)
+        assertEquals("each bubble once", 5, patches.map { it.xPct to it.yPct }.toSet().size)
+        assertEquals(ref.map { it.xPct to it.yPct }.toSet(), patches.map { it.xPct to it.yPct }.toSet())
+        assertEquals(expected.contextPairs, got.contextPairs)
     }
 
     private companion object {

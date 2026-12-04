@@ -20,6 +20,13 @@ interface TranslationEngine {
      */
     suspend fun translate(req: TranslateRequest): List<TranslatedItem>
 
+    /**
+     * As [translate], also handing each item to [onItem] as soon as it is final, before the whole call returns (an
+     * on-device model streams its reply line by line). [onItem] may run on any thread, at most once per item, and must
+     * only pass the item on. The returned list is the same as [translate]'s. Engines that cannot stream ignore it.
+     */
+    suspend fun translate(req: TranslateRequest, onItem: (TranslatedItem) -> Unit): List<TranslatedItem> = translate(req)
+
     /** Opens a connection to the provider so the first real call skips DNS + TLS. */
     suspend fun warmUp(src: Lang, tgt: Lang) {}
 }
