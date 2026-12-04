@@ -11,6 +11,11 @@ import android.os.Handler
 import android.os.Looper
 import android.view.PixelCopy
 import android.webkit.WebView
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas as DrawCanvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
@@ -25,6 +30,16 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.State
+import androidx.compose.runtime.remember
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
@@ -146,12 +161,23 @@ private fun Context.activity(): Activity? {
 
 /**
  * Patches over the viewport: their CSS rects times the live zoom, minus the live scroll offset, so they ride with
- * the content and grow or shrink with it when the page is zoomed. The layer takes no touches. A small status disc
- * in the corner shows working / done / failed.
+ * the content and grow or shrink with it when the page is zoomed. Bubbles still being translated get a pulsing ring
+ * (static with reduced motion) and a small three-dot badge, outside their text, never over it; they are not drawn
+ * while the viewport is being captured, and [onFrame] tells each drawn frame whether they were in it. The layer
+ * takes no touches. A small status disc in the corner shows working / done / failed.
  */
 @Composable
-fun ScreenOverlayLayer(state: ScreenSession, scroll: Pair<Int, Int>, zoom: Float, modifier: Modifier = Modifier) {
+fun ScreenOverlayLayer(state: ScreenSession, scroll: Pair<Int, Int>, zoom: Float, modifier: Modifier = Modifier, onFrame: (drewMarkers: Boolean) -> Unit = {}) {
     if (!state.active) return
+    DisposableEffect(Unit) { onDispose { onFrame(false) } }
+    val showMarkers = state.pending.isNotEmpty() && !state.capturing
+    // The pulse only runs while there are markers to draw: no frames are spent on it otherwise.
+    val pulse: State<Float>? = if (showMarkers && markerMotion()) {
+        rememberInfiniteTransition(label = "translating").animateFloat(
+            initialValue = MarkerSpec.ALPHA_LOW, targetValue = MarkerSpec.ALPHA_HIGH,
+            animationSpec = infiniteRepeatable(tween(MarkerSpec.PULSE_MS), RepeatMode.Reverse), label = "pulse",
+        )
+    } else null
     Box(modifier.fillMaxSize()) {
         // Patches arrive already decoded (off the main thread); this only reads the scroll offset and zoom, so a
         // scroll or zoom step costs one redraw and no recomposition.
@@ -167,9 +193,66 @@ fun ScreenOverlayLayer(state: ScreenSession, scroll: Pair<Int, Int>, zoom: Float
                     filterQuality = FilterQuality.Medium,
                 )
             }
+            var drew = false
+            if (showMarkers) {
+                // Read here, in the draw pass: the pulse redraws this canvas, it never recomposes.
+                val alpha = pulse?.value ?: MarkerSpec.ALPHA_STATIC
+                for (m in state.pending) {
+                    val r = m.rectAt(zoom)
+                    drew = drawMarker(r.left - sx.toFloat(), r.top - sy.toFloat(), r.width.toFloat(), r.height.toFloat(), alpha) || drew
+                }
+            }
+            onFrame(drew)
         }
         StatusDisc(state, Modifier.align(Alignment.TopEnd).padding(top = StatusDiscSpec.PAD_DP.dp, end = StatusDiscSpec.PAD_DP.dp))
     }
+}
+
+/**
+ * One "translating" marker around the text box at [x],[y] ([w] × [h], view pixels): a white ring over a dark halo
+ * (readable on light and dark art) [MarkerSpec.GAP_DP] outside the box, and a dark pill with three white dots above
+ * its top-end corner. Nothing is drawn inside the box. False when it is off screen.
+ */
+private fun DrawScope.drawMarker(x: Float, y: Float, w: Float, h: Float, alpha: Float): Boolean {
+    val stroke = MarkerSpec.STROKE_DP.dp.toPx()
+    val out = MarkerSpec.GAP_DP.dp.toPx() + stroke / 2
+    val left = x - out; val top = y - out; val right = x + w + out; val bottom = y + h + out
+    val bw = MarkerSpec.BADGE_W_DP.dp.toPx(); val bh = MarkerSpec.BADGE_H_DP.dp.toPx()
+    if (right + bw < 0 || bottom < 0 || left > size.width || top - bh - stroke > size.height) return false
+    val corner = CornerRadius(MarkerSpec.CORNER_DP.dp.toPx())
+    val ring = Size(right - left, bottom - top)
+    drawRoundRect(Color.Black.copy(alpha = alpha * 0.5f), Offset(left, top), ring, corner, style = Stroke(stroke * 2.5f))
+    drawRoundRect(Color.White.copy(alpha = alpha), Offset(left, top), ring, corner, style = Stroke(stroke))
+    // The badge sits on the ring's top-end corner, above it: outside the text box whatever the bubble's size.
+    val bLeft = right - bw / 2; val bTop = top - stroke - bh
+    drawRoundRect(Color.Black.copy(alpha = 0.35f + alpha * 0.35f), Offset(bLeft, bTop), Size(bw, bh), CornerRadius(bh / 2))
+    val dot = bh * 0.16f
+    for (k in -1..1) drawCircle(Color.White.copy(alpha = 0.6f + alpha * 0.4f), dot, Offset(bLeft + bw / 2 + k * bw * 0.25f, bTop + bh / 2))
+    return true
+}
+
+/** The "translating" marker's geometry and motion. */
+internal object MarkerSpec {
+    const val GAP_DP = 3
+    const val STROKE_DP = 2
+    const val CORNER_DP = 8
+    const val BADGE_W_DP = 20
+    const val BADGE_H_DP = 10
+    const val PULSE_MS = 700
+    const val ALPHA_LOW = 0.35f
+    const val ALPHA_HIGH = 0.95f
+    /** Reduced motion: no pulse, a steady ring. */
+    const val ALPHA_STATIC = 0.8f
+
+    /** How far beyond its text box a marker draws (halo and badge included), in view pixels at [density]. */
+    fun outsetPx(density: Float): Int = ((GAP_DP + 3 * STROKE_DP + BADGE_H_DP + BADGE_W_DP / 2) * density).toInt()
+}
+
+/** Whether the system plays animations: false when the animator duration scale is 0 (reduced motion). */
+@Composable
+private fun markerMotion(): Boolean {
+    val resolver = LocalContext.current.contentResolver
+    return remember(resolver) { android.provider.Settings.Global.getFloat(resolver, android.provider.Settings.Global.ANIMATOR_DURATION_SCALE, 1f) != 0f }
 }
 
 /** 28 dp disc: spinner while a viewport is being translated, a check when it is done, a warning after a failure. */

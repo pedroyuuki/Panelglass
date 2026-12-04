@@ -431,6 +431,35 @@ class TranslationPipelineTest {
         assertEquals(1, memo.count())
     }
 
+    /** The reader is told which bubbles are about to be translated, before the first of their patches. */
+    @Test fun theBubblesAboutToBeTranslatedAreReportedFirst() = runBlocking<Unit> {
+        EchoRunner().also { useRunner(it) }
+        val balloons = many(5)
+        detector.balloons = balloons
+        val events = mutableListOf<String>()
+        var reported = emptyList<IntRect>()
+        val patches = mutableListOf<Patch>()
+        val r = pipeline.translate(
+            ImageSource.Native(pageOf(balloons)), cfg, imageId = "img",
+            onRegions = { rects -> synchronized(events) { events += "regions"; reported = rects } },
+        ) { synchronized(events) { events += "patch"; patches += it } }
+        assertEquals(5, r.getOrThrow().regionCount)
+        assertEquals("regions", events.first())
+        assertEquals(1, events.count { it == "regions" })
+        assertEquals(5, reported.size)
+        // Each reported rect is one balloon's text, in the bitmap's pixels.
+        balloons.forEach { b -> assertTrue(reported.any { b.balloon.contains(it.centerX.toInt(), it.centerY.toInt()) }) }
+        // Each reported box is mostly covered by its bubble's patch: the reader's marker for it is resolved by that patch.
+        val rects = patches.map { IntRect((it.xPct * 8).toInt(), (it.yPct * 10).toInt(), ((it.xPct + it.wPct) * 8).toInt(), ((it.yPct + it.hPct) * 10).toInt()) }
+        reported.forEach { box -> assertTrue("$box", rects.any { (it.intersect(box)?.area ?: 0) >= box.area / 2 }) }
+    }
+
+    @Test fun nothingIsReportedWhenNothingIsToBeTranslated() = runBlocking<Unit> {
+        var calls = 0
+        pipeline.translate(ImageSource.Native(page()), cfg, imageId = "img", roi = RegionOfInterest(exclude = listOf(balloon)), onRegions = { calls++ }) { }
+        assertEquals(0, calls)
+    }
+
     private companion object {
         /** The user turn of LocalLlmEngine.warmUp's one-time prompt. */
         const val WARM_UP = "OK"

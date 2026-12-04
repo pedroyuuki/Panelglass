@@ -123,11 +123,17 @@ class TranslationPipeline @Inject constructor(
         onStage: (Stage) -> Unit = {},
         roi: RegionOfInterest? = null,
         bypassCache: Boolean = false,
+        /**
+         * The bubbles about to be translated (text boxes, in the source bitmap's pixels), once detection and the region
+         * of interest have had their say and before any engine call: the reader marks them as being translated until
+         * their patches arrive. Not called for a patch-cache hit or an image with nothing to translate.
+         */
+        onRegions: (List<IntRect>) -> Unit = {},
         onPatch: (Patch) -> Unit,
     ): Result<PageResult> = withContext(Dispatchers.Default) {
         val started = System.currentTimeMillis()
         try {
-            Result.success(run(source, cfg, imageId, priorContext, onStage, onPatch, started, roi, bypassCache))
+            Result.success(run(source, cfg, imageId, priorContext, onStage, onPatch, started, roi, bypassCache, onRegions))
         } catch (e: kotlinx.coroutines.CancellationException) {
             throw e
         } catch (e: EngineException) {
@@ -169,7 +175,7 @@ class TranslationPipeline @Inject constructor(
     private suspend fun run(
         source: ImageSource, baseCfg: TranslateConfig, imageId: String, priorContext: List<ContextPair>,
         onStage: (Stage) -> Unit, onPatch: (Patch) -> Unit, started: Long,
-        roi: RegionOfInterest? = null, bypassCache: Boolean = false,
+        roi: RegionOfInterest? = null, bypassCache: Boolean = false, onRegions: (List<IntRect>) -> Unit = {},
     ): PageResult {
         // ---- cache -------------------------------------------------------------------------
         onStage(Stage.CACHE)
@@ -229,6 +235,9 @@ class TranslationPipeline @Inject constructor(
                 if (r.unread) crops[i] = readCrop(src, r.bbox)
                 else if (r.kind == RegionKind.SFX && !r.unreadable) crops[i] = sfxCrop(src, r.bbox)
             }
+            // Sound effects set to Skip get no patch: they are not announced either.
+            regions.filter { !(it.kind == RegionKind.SFX && cfg.sfxMode == SfxMode.SKIP) }.map { it.bbox }
+                .takeIf { it.isNotEmpty() }?.let { runCatching { onRegions(it) } }
 
             // ---- translate + render --------------------------------------------------------------
             val patches = ArrayList<Patch>()

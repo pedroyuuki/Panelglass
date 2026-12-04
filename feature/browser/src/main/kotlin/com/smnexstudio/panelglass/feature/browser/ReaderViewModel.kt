@@ -173,6 +173,10 @@ data class ScreenSession(
     val failure: EngineFailure? = null,
     /** The progress of a whole-page scan; null when no scan is running. */
     val scan: ScanProgress? = null,
+    /** Bubbles being translated now: a ring marks each until its patch arrives or its capture ends. */
+    val pending: List<PendingBubble> = emptyList(),
+    /** True while the viewport is being captured: the markers are hidden, so OCR never reads them. */
+    val capturing: Boolean = false,
 )
 
 data class ReaderUiState(
@@ -408,7 +412,20 @@ class ReaderViewModel @Inject constructor(
     private suspend fun translateViewportOnce(followUps: Boolean): StepOutcome {
         val cfg = _ui.value.config ?: return StepOutcome(false)
         val cap = capture ?: return StepOutcome(false)
-        val c = cap()
+        val id = ++captureSeq
+        try {
+            return translateViewportOnce(cfg, cap, id, followUps)
+        } finally {
+            // Success, failure, Stop or a newer capture: this capture's markers go (a patch-less bubble's included).
+            _screen.update { s -> if (s.pending.none { it.capture == id }) s else s.copy(pending = s.pending.filterNot { it.capture == id }) }
+        }
+    }
+
+    /** Numbers the captures, so one capture's ending drops only its own markers. */
+    private var captureSeq = 0
+
+    private suspend fun translateViewportOnce(cfg: TranslateConfig, cap: suspend () -> ViewportCapture?, id: Int, followUps: Boolean): StepOutcome {
+        val c = withMarkersHidden { cap() }
         if (c == null) {
             _screen.update { it.copy(working = false, error = context.getString(UiR.string.reader_capture_failed)) }
             return StepOutcome(false)
@@ -428,7 +445,17 @@ class ReaderViewModel @Inject constructor(
         val bypass = bypassCacheOnce; bypassCacheOnce = false
         var failure: EngineFailure? = null
         try {
-            val result = pipeline.translate(ImageSource.Native(c.bitmap), cfg, imageId = "screen", roi = roi, bypassCache = bypass) { patch ->
+            val onRegions: (List<IntRect>) -> Unit = { rects ->
+                val found = rects.map { r ->
+                    PendingBubble(
+                        id, left = (c.scrollX + r.left) / c.scale, top = (c.scrollY + r.top) / c.scale,
+                        width = r.width / c.scale, height = r.height / c.scale,
+                        anchor = anchorFor(r.left, r.top, r.width, r.height, c.images, c.imageKeys, c.scale),
+                    )
+                }
+                _screen.update { s -> if (s.active) s.copy(pending = s.pending + found) else s }
+            }
+            val result = pipeline.translate(ImageSource.Native(c.bitmap), cfg, imageId = "screen", roi = roi, bypassCache = bypass, onRegions = onRegions) { patch ->
                 // onPatch runs on the pipeline's worker: decode here, never in composition.
                 val img = decodePatch(patch) ?: return@translate
                 val vx = (patch.xPct / 100f * w).toInt(); val vy = (patch.yPct / 100f * h).toInt()
@@ -444,8 +471,11 @@ class ReaderViewModel @Inject constructor(
                     // covered by the new, fuller patch gives way to it.
                     val dup = s.patches.any { sp.duplicates(it, DUPLICATE_OVERLAP) }
                     android.util.Log.d("ScreenSession", "patch ${sp.left},${sp.top} ${sp.width}x${sp.height} scroll=${c.scrollX},${c.scrollY} dup=$dup")
-                    if (dup) s
-                    else s.copy(patches = keepPatches(s.patches.filter { !it.duplicates(sp, DUPLICATE_OVERLAP) } + sp, c.scrollY, h, c.scale))
+                    // The bubble is translated either way: its marker goes.
+                    val resolved = resolvedBy(s.pending, sp)
+                    val pending = if (resolved.isEmpty()) s.pending else s.pending - resolved.toSet()
+                    if (dup) s.copy(pending = pending)
+                    else s.copy(patches = keepPatches(s.patches.filter { !it.duplicates(sp, DUPLICATE_OVERLAP) } + sp, c.scrollY, h, c.scale), pending = pending)
                 }
             }
             layoutNow = c.layoutNow ?: layoutNow
@@ -468,6 +498,31 @@ class ReaderViewModel @Inject constructor(
             )
         } finally { c.bitmap.recycle() }
         return StepOutcome(captured = true, failure = failure, pending = c.pending, pendingNow = c.pendingNow)
+    }
+
+    /** Whether the overlay's last frame drew "translating" markers (it reports every frame it draws). */
+    @Volatile private var markersDrawn = false
+
+    /** From the overlay's draw pass: whether that frame drew markers. */
+    fun onOverlayFrame(drewMarkers: Boolean) { markersDrawn = drewMarkers }
+
+    /**
+     * Runs [capture] with the markers hidden: the capture reads the screen's pixels (PixelCopy), and OCR must never
+     * read a marker as text. When markers were on screen, it waits (bounded) for a frame drawn without them first.
+     */
+    private suspend fun <T> withMarkersHidden(capture: suspend () -> T): T {
+        _screen.update { it.copy(capturing = true) }
+        try {
+            if (markersDrawn) {
+                val until = android.os.SystemClock.uptimeMillis() + MARKER_HIDE_WAIT_MS
+                while (markersDrawn && android.os.SystemClock.uptimeMillis() < until) delay(MARKER_FRAME_MS)
+                // That frame recorded without them still has to reach the screen.
+                delay(MARKER_FRAME_MS)
+            }
+            return capture()
+        } finally {
+            _screen.update { it.copy(capturing = false) }
+        }
     }
 
     // ---- whole-page scan ------------------------------------------------------------------------
@@ -676,10 +731,13 @@ class ReaderViewModel @Inject constructor(
             val (vw, vh) = lastViewport
             val view = IntRect(at.first, at.second, at.first + vw, at.second + vh)
             val zoom = _zoom.value
-            val patched = _screen.value.patches.map { it.rectAt(zoom).offset(-at.first, -at.second) }
+            // "Translating" markers may be in the picture now: masked like the patches (with their ring and badge).
+            val ring = MarkerSpec.outsetPx(context.resources.displayMetrics.density)
+            val patched = _screen.value.patches.map { it.rectAt(zoom).offset(-at.first, -at.second) } +
+                _screen.value.pending.map { it.rectAt(zoom).offset(-at.first, -at.second).inflate(ring) }
             if (contentChanged(before, now, patched) != true) return@launch
             android.util.Log.d("ScreenSession", "page changed without a scroll: translating it again")
-            _screen.update { s -> s.copy(patches = s.patches.filterNot { it.rectAt(zoom).intersects(view) }) }
+            _screen.update { s -> s.copy(patches = s.patches.filterNot { it.rectAt(zoom).intersects(view) }, pending = emptyList()) }
             emptyRetriedAt = null
             translateViewport()
         }
@@ -708,7 +766,7 @@ class ReaderViewModel @Inject constructor(
         cancelScan(restore = false)
         holdPage = false
         screenJob?.cancel(); loadedJob?.cancel(); gestureJob?.cancel()
-        _screen.update { it.copy(patches = emptyList(), working = false) }
+        _screen.update { it.copy(patches = emptyList(), pending = emptyList(), working = false) }
         lastCaptureScroll = null; lastThumb = null; emptyRetriedAt = null
         settleJob?.cancel()
         settleJob = viewModelScope.launch { delay(RESIZE_SETTLE_MS); translateViewport() }
@@ -739,16 +797,22 @@ class ReaderViewModel @Inject constructor(
 
     /** Puts every patch whose page image is on screen back onto that image, wherever the layout has moved it. */
     private suspend fun reanchor() {
-        if (_screen.value.patches.none { it.anchor != null }) return
+        if (_screen.value.patches.none { it.anchor != null } && _screen.value.pending.none { it.anchor != null }) return
         val now = layoutNow?.invoke() ?: return
         var moved = 0
+        // Under a pixel at the current zoom is rounding in the image rects, not a move.
+        fun stays(pos: Pair<Float, Float>, left: Float, top: Float) = abs(pos.first - left) * now.scale < 1f && abs(pos.second - top) * now.scale < 1f
         _screen.update { s ->
-            s.copy(patches = s.patches.map { p ->
-                val pos = p.anchor?.let { anchoredPosition(it, now) } ?: return@map p
-                // Under a pixel at the current zoom is rounding in the image rects, not a move.
-                if (abs(pos.first - p.left) * now.scale < 1f && abs(pos.second - p.top) * now.scale < 1f) p
-                else { moved++; p.at(pos.first, pos.second) }
-            })
+            s.copy(
+                patches = s.patches.map { p ->
+                    val pos = p.anchor?.let { anchoredPosition(it, now) } ?: return@map p
+                    if (stays(pos, p.left, p.top)) p else { moved++; p.at(pos.first, pos.second) }
+                },
+                pending = s.pending.map { m ->
+                    val pos = m.anchor?.let { anchoredPosition(it, now) } ?: return@map m
+                    if (stays(pos, m.left, m.top)) m else m.at(pos.first, pos.second)
+                },
+            )
         }
         if (moved > 0) android.util.Log.d("ScreenSession", "layout moved: $moved patches back on their images")
     }
@@ -878,7 +942,7 @@ class ReaderViewModel @Inject constructor(
         cancelScan(restore = false)
         if (!_screen.value.active) { startScreen(capture); bypassCacheOnce = true; translateViewport(); return }
         screenJob?.cancel()
-        _screen.update { it.copy(patches = emptyList(), regions = 0, error = null, failure = null) }
+        _screen.update { it.copy(patches = emptyList(), pending = emptyList(), regions = 0, error = null, failure = null) }
         bypassCacheOnce = true
         translateViewport()
     }
@@ -889,7 +953,7 @@ class ReaderViewModel @Inject constructor(
         holdPage = false
         screenJob?.cancel()
         lastCaptureScroll = null
-        _screen.update { if (it.active) it.copy(patches = emptyList(), working = false, regions = 0, error = null, failure = null) else it }
+        _screen.update { if (it.active) it.copy(patches = emptyList(), pending = emptyList(), working = false, regions = 0, error = null, failure = null) else it }
     }
 
     lateinit var client: MangaWebViewClient
@@ -1306,6 +1370,10 @@ class ReaderViewModel @Inject constructor(
     private companion object {
         /** Quiet time after the last scroll event before the viewport counts as settled. */
         const val SETTLE_MS = 300L
+        /** Longest a capture waits for the overlay to draw a frame without the "translating" markers. */
+        const val MARKER_HIDE_WAIT_MS = 150L
+        /** About one frame. */
+        const val MARKER_FRAME_MS = 16L
         /** The reading position goes to the database at most this often (the last one always goes out when the reader is left). */
         const val PROGRESS_WRITE_MS = 2_000L
         /** How long going to the background waits for the page to report its position. */

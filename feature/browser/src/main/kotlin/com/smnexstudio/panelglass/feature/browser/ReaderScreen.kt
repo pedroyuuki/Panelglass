@@ -440,7 +440,7 @@ fun ReaderScreen(
         page = {
         // ---- page ---------------------------------------------------------------------------
             AndroidView(factory = { (webView.parent as? ViewGroup)?.removeView(webView); webView }, modifier = Modifier.fillMaxSize())
-            ScreenOverlayLayer(screen, scroll, zoom)
+            ScreenOverlayLayer(screen, scroll, zoom, onFrame = vm::onOverlayFrame)
             // Browser-style load bar, laid over the page so it never resizes the WebView.
             LoadBar(ui.progress, Modifier.align(Alignment.TopCenter))
             if (resumed) Text(
