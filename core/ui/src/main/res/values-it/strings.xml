@@ -86,6 +86,8 @@
     </plurals>
     <string name="reader_start">Avvia</string>
     <string name="reader_stop">Ferma</string>
+    <string name="reader_hide_bars">Nascondi le barre</string>
+    <string name="reader_show_bars">Mostra le barre</string>
     <string name="reader_screen_translated">Schermo tradotto</string>
     <string name="reader_capture_failed">Impossibile acquisire la pagina</string>
 

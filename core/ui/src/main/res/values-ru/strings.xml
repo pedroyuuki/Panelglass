@@ -90,6 +90,8 @@
     </plurals>
     <string name="reader_start">Начать</string>
     <string name="reader_stop">Остановить</string>
+    <string name="reader_hide_bars">Скрыть панели</string>
+    <string name="reader_show_bars">Показать панели</string>
     <string name="reader_screen_translated">Экран переведён</string>
     <string name="reader_capture_failed">Не удалось захватить страницу</string>
 

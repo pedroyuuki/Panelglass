@@ -84,6 +84,8 @@
     </plurals>
     <string name="reader_start">Bắt đầu</string>
     <string name="reader_stop">Dừng</string>
+    <string name="reader_hide_bars">Ẩn thanh</string>
+    <string name="reader_show_bars">Hiện thanh</string>
     <string name="reader_screen_translated">Đã dịch màn hình</string>
     <string name="reader_capture_failed">Không thể chụp trang</string>
 

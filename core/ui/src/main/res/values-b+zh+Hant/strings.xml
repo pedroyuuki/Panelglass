@@ -84,6 +84,8 @@
     </plurals>
     <string name="reader_start">開始</string>
     <string name="reader_stop">停止</string>
+    <string name="reader_hide_bars">隱藏列</string>
+    <string name="reader_show_bars">顯示列</string>
     <string name="reader_screen_translated">畫面已翻譯</string>
     <string name="reader_capture_failed">無法擷取頁面</string>
 

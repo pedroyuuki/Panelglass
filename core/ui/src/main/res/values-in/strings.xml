@@ -84,6 +84,8 @@
     </plurals>
     <string name="reader_start">Mulai</string>
     <string name="reader_stop">Berhenti</string>
+    <string name="reader_hide_bars">Sembunyikan bilah</string>
+    <string name="reader_show_bars">Tampilkan bilah</string>
     <string name="reader_screen_translated">Layar diterjemahkan</string>
     <string name="reader_capture_failed">Tidak dapat mengambil gambar halaman</string>
 

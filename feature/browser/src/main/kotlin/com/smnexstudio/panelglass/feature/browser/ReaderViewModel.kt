@@ -664,7 +664,15 @@ class ReaderViewModel @Inject constructor(
     }
 
     /** From the WebView: its width changed (rotation). The page is laid out anew, so the patches are dropped and the new viewport translated once it settles. */
-    fun onViewportResized() {
+    fun onViewportResized() = dropPatchesAndCaptureAgain()
+
+    /**
+     * From the screen: the bars were shown or hidden (clean reading), so the WebView's height changed and the page was
+     * laid out anew. A running session captures again once that has settled (see [ChromeToggle]).
+     */
+    fun onChromeToggled() = dropPatchesAndCaptureAgain()
+
+    private fun dropPatchesAndCaptureAgain() {
         if (!_screen.value.active) return
         cancelScan(restore = false)
         holdPage = false

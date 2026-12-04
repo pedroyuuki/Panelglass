@@ -84,6 +84,8 @@
     </plurals>
     <string name="reader_start">開始</string>
     <string name="reader_stop">停止</string>
+    <string name="reader_hide_bars">バーを非表示</string>
+    <string name="reader_show_bars">バーを表示</string>
     <string name="reader_screen_translated">画面を翻訳しました</string>
     <string name="reader_capture_failed">ページを取得できませんでした</string>
 

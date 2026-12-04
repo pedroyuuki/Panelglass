@@ -60,6 +60,7 @@ import androidx.compose.runtime.produceState
 import com.smnexstudio.panelglass.core.model.modelMayBeTheCause
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -248,7 +249,18 @@ fun ReaderScreen(
         }
     }
 
-    Column(Modifier.fillMaxSize().background(Tokens.Ink)) {
+    // Clean reading: only the page and the eye button. It survives a rotation and starts normal each time the reader opens.
+    var clean by rememberSaveable { mutableStateOf(false) }
+    // Showing or hiding the bars resizes the WebView once: a running session captures again when the size has settled.
+    var firstFrame by remember { mutableStateOf(true) }
+    LaunchedEffect(clean) {
+        if (firstFrame) { firstFrame = false; return@LaunchedEffect }
+        if (ChromeToggle.needsRecapture(screen.active)) vm.onChromeToggled()
+    }
+
+    ReaderChromeFrame(
+        clean = clean, onCleanChange = { clean = it },
+        top = {
         // ---- compact top bar ---------------------------------------------------------------
         // Drawn after the page (zIndex): until the WebView has its first frame its hardware draw clears whatever
         // was painted before it, which left this bar black while the bottom bar, painted later, showed.
@@ -327,21 +339,8 @@ fun ReaderScreen(
             HorizontalDivider(thickness = 1.dp, color = Tokens.InkRaised)
         }
         }
-
-        // ---- page ---------------------------------------------------------------------------
-        Box(Modifier.weight(1f).fillMaxWidth()) {
-            AndroidView(factory = { (webView.parent as? ViewGroup)?.removeView(webView); webView }, modifier = Modifier.fillMaxSize())
-            ScreenOverlayLayer(screen, scroll, zoom)
-            // Browser-style load bar, laid over the page so it never resizes the WebView.
-            LoadBar(ui.progress, Modifier.align(Alignment.TopCenter))
-            if (resumed) Text(
-                stringResource(UiR.string.reader_resumed),
-                style = MaterialTheme.typography.bodyMedium, color = Tokens.Bg,
-                modifier = Modifier.align(Alignment.BottomCenter).padding(16.dp)
-                    .background(Tokens.Ink, RoundedCornerShape(20.dp)).padding(horizontal = 16.dp, vertical = 8.dp),
-            )
-        }
-
+        },
+        bottom = {
         // ---- persistent bottom bar ----------------------------------------------------------
         HorizontalDivider(thickness = 1.dp, color = Tokens.InkRaised)
         Column(Modifier.fillMaxWidth().background(Tokens.Ink).navigationBarsPadding()) {
@@ -436,7 +435,21 @@ fun ReaderScreen(
                 }
             }
         }
-    }
+        },
+        page = {
+        // ---- page ---------------------------------------------------------------------------
+            AndroidView(factory = { (webView.parent as? ViewGroup)?.removeView(webView); webView }, modifier = Modifier.fillMaxSize())
+            ScreenOverlayLayer(screen, scroll, zoom)
+            // Browser-style load bar, laid over the page so it never resizes the WebView.
+            LoadBar(ui.progress, Modifier.align(Alignment.TopCenter))
+            if (resumed) Text(
+                stringResource(UiR.string.reader_resumed),
+                style = MaterialTheme.typography.bodyMedium, color = Tokens.Bg,
+                modifier = Modifier.align(Alignment.BottomCenter).padding(16.dp)
+                    .background(Tokens.Ink, RoundedCornerShape(20.dp)).padding(horizontal = 16.dp, vertical = 8.dp),
+            )
+        },
+    )
 }
 
 /** Height of the bottom bar's row in every state (the Start pill's row is the tallest, at about 62 dp). */
