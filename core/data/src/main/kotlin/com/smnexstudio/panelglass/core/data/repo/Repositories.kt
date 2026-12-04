@@ -6,6 +6,7 @@ import androidx.room.withTransaction
 import com.smnexstudio.panelglass.core.model.EngineId
 import com.smnexstudio.panelglass.core.model.Folder
 import com.smnexstudio.panelglass.core.model.GlossaryEntry
+import com.smnexstudio.panelglass.core.model.LibraryItemKey
 import com.smnexstudio.panelglass.core.model.ReadingSpot
 import com.smnexstudio.panelglass.core.model.HistoryEntry
 import com.smnexstudio.panelglass.core.model.SeriesNotes
@@ -29,8 +30,7 @@ class SiteRepository @Inject constructor(private val db: PanelglassDb) {
     suspend fun forUrl(url: String): Site? = Site.bestMatch(db.sites().all(), url)
 
     suspend fun add(site: Site): Long {
-        val order = db.sites().nextSortOrder()
-        return db.sites().upsert(site.copy(sortOrder = order))
+        return db.withTransaction { db.sites().upsert(site.copy(sortOrder = db.sites().nextRootOrder())) }
     }
 
     suspend fun update(site: Site) = db.sites().update(site)
@@ -40,7 +40,26 @@ class SiteRepository @Inject constructor(private val db: PanelglassDb) {
     )
     suspend fun delete(site: Site) = db.sites().delete(site)
     suspend fun setFavorite(site: Site, favorite: Boolean) = db.sites().setFavorite(site.id, favorite)
-    suspend fun moveToFolder(siteId: Long, folderId: Long?) = db.sites().setFolder(siteId, folderId)
+
+    /** The site goes to the end of [folderId], or of the root list when null. */
+    suspend fun moveToFolder(siteId: Long, folderId: Long?) = db.withTransaction {
+        val order = if (folderId == null) db.sites().nextRootOrder() else db.sites().nextOrderInFolder(folderId)
+        db.sites().setFolder(siteId, folderId, order)
+    }
+
+    /**
+     * Saves the order of the visible list: every item's `sortOrder` becomes its index in [keys], in one transaction,
+     * with partial updates only (never a full row from a stale copy). The root list passes folders and sites mixed;
+     * an open folder passes only its sites.
+     */
+    suspend fun reorder(keys: List<LibraryItemKey>) = db.withTransaction {
+        keys.forEachIndexed { index, key ->
+            when (key) {
+                is LibraryItemKey.OfSite -> db.sites().setSortOrder(key.id, index)
+                is LibraryItemKey.OfFolder -> db.folders().setSortOrder(key.id, index)
+            }
+        }
+    }
     suspend fun saveProgress(siteId: Long, spot: ReadingSpot) = db.sites().saveProgress(
         siteId, spot.url, spot.title, spot.readAt, spot.anchorKey, spot.anchorOffset, spot.scrollFraction,
     )
@@ -67,13 +86,15 @@ class FolderRepository @Inject constructor(private val db: PanelglassDb) {
     }
 
     suspend fun create(name: String): Result<Long> = check(name, null).map { clean ->
-        db.folders().insert(Folder(name = clean, sortOrder = db.folders().nextSortOrder(), createdAt = System.currentTimeMillis()))
+        db.folders().insert(Folder(name = clean, sortOrder = db.sites().nextRootOrder(), createdAt = System.currentTimeMillis()))
     }
 
     suspend fun rename(id: Long, name: String): Result<Unit> = check(name, id).map { clean -> db.folders().rename(id, clean) }
 
     /** Its sites go back to the library root. */
     suspend fun delete(id: Long) = db.withTransaction {
+        // They join the end of the root list, in the order the folder showed them.
+        db.sites().idsInFolder(id).forEach { db.sites().setSortOrder(it, db.sites().nextRootOrder()) }
         db.sites().clearFolder(id)
         db.folders().delete(id)
     }

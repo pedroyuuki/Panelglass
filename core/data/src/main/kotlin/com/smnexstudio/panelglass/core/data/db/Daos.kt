@@ -44,8 +44,22 @@ interface SiteDao {
     @Delete
     suspend fun delete(site: Site)
 
-    @Query("SELECT COALESCE(MAX(sortOrder), 0) + 1 FROM sites")
-    suspend fun nextSortOrder(): Int
+    /** Where a new root item goes: after everything in both tables (folders and root sites share one sequence). */
+    @Query(
+        "SELECT MAX(COALESCE((SELECT MAX(sortOrder) FROM sites), 0), COALESCE((SELECT MAX(sortOrder) FROM folders), 0)) + 1",
+    )
+    suspend fun nextRootOrder(): Int
+
+    /** Where a site goes at the end of folder [folderId] (sites of one folder are numbered on their own). */
+    @Query("SELECT COALESCE(MAX(sortOrder), -1) + 1 FROM sites WHERE folderId = :folderId")
+    suspend fun nextOrderInFolder(folderId: Long): Int
+
+    /** The ids of the sites in [folderId], in the order they are shown. */
+    @Query("SELECT id FROM sites WHERE folderId = :folderId ORDER BY sortOrder ASC, name COLLATE NOCASE ASC")
+    suspend fun idsInFolder(folderId: Long): List<Long>
+
+    @Query("UPDATE sites SET sortOrder = :sortOrder WHERE id = :id")
+    suspend fun setSortOrder(id: Long, sortOrder: Int)
 
     // Partial updates: a full-row update from a stale copy would overwrite what changed meanwhile (the reader saves
     // progress while the library edits the same site).
@@ -62,8 +76,8 @@ interface SiteDao {
         engineId: EngineId?, model: String?, adBlockEnabled: Boolean, favorite: Boolean,
     )
 
-    @Query("UPDATE sites SET folderId = :folderId WHERE id = :id")
-    suspend fun setFolder(id: Long, folderId: Long?)
+    @Query("UPDATE sites SET folderId = :folderId, sortOrder = :sortOrder WHERE id = :id")
+    suspend fun setFolder(id: Long, folderId: Long?, sortOrder: Int)
 
     @Query(
         "UPDATE sites SET lastUrl = :url, lastTitle = :title, lastReadAt = :readAt, lastAnchorKey = :anchorKey, " +
@@ -107,8 +121,8 @@ interface FolderDao {
     @Query("DELETE FROM folders WHERE id = :id")
     suspend fun delete(id: Long)
 
-    @Query("SELECT COALESCE(MAX(sortOrder), 0) + 1 FROM folders")
-    suspend fun nextSortOrder(): Int
+    @Query("UPDATE folders SET sortOrder = :sortOrder WHERE id = :id")
+    suspend fun setSortOrder(id: Long, sortOrder: Int)
 }
 
 /** The folder named [name], ignoring case in every script (SQLite's NOCASE folds only ASCII, so "AÇÃO" and "ação" differ there). */

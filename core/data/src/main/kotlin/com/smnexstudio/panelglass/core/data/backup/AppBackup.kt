@@ -165,12 +165,11 @@ class AppBackup @Inject constructor(
             suspend fun folderId(name: String?): Long? {
                 val clean = name?.trim()?.take(MAX_NAME_CHARS)?.ifEmpty { null } ?: return null
                 return folderIds.getOrPut(clean.lowercase()) {
-                    db.folders().insert(Folder(name = clean, sortOrder = db.folders().nextSortOrder(), createdAt = System.currentTimeMillis()))
+                    db.folders().insert(Folder(name = clean, sortOrder = db.sites().nextRootOrder(), createdAt = System.currentTimeMillis()))
                 }
             }
             for (name in backup.folders) folderId(name)
             val saved = db.sites().all().associateBy { addressKey(it.url) }.toMutableMap()
-            var order = db.sites().nextSortOrder()
             for (b in backup.sites.sortedBy { it.sortOrder }) {
                 val url = WebUrl.https(b.url)?.takeIf { it.length <= MAX_URL_CHARS } ?: continue
                 val site = Site(
@@ -206,7 +205,7 @@ class AppBackup @Inject constructor(
                         ),
                     )
                 } else {
-                    val new = progress.copy(sortOrder = order++)
+                    val new = progress.copy(sortOrder = db.sites().nextRootOrder())
                     saved[key] = new.copy(id = db.sites().upsert(new))
                 }
                 sites++

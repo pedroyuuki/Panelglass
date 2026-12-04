@@ -80,7 +80,7 @@ class SiteDaoProgressTest {
         val folders = FolderRepository(db)
         val folderId = folders.create("Ação").getOrThrow()
         val id = add("A")
-        db.sites().setFolder(id, folderId)
+        db.sites().setFolder(id, folderId, 0)
         assertEquals(folderId, db.sites().byId(id)!!.folderId)
         folders.delete(folderId)
         val s = db.sites().byId(id)
