@@ -80,7 +80,7 @@ Every requirement maps directly to automated unit test evidence ([TESTING.md](TE
 |---|---|---|
 | **FR-22** | Manage on-device models (manga-ocr, LaMa, LLMs) and clear cached storage per manga. | `SystemDownloadsQueueTest`, `SettingsScreenTest` |
 | **FR-23** | Daily GitHub release checks; downloads, verifies SHA-256, and hands APK to package installer. | `AppUpdatesTest`, `ReleaseInfoTest`, `UpdateDialogTest`; Phone verification |
-| **FR-24** | Localized in 16 UI languages with RTL layout support and 4 theme variants. | `AppLocaleTest`, `SettingsScreenTest` |
+| **FR-24** | Localized in 16 UI languages with RTL layout support and 4 theme variants, each in a light and a dark version (Light / Dark / Follow the phone). | `AppLocaleTest`, `SettingsScreenTest`, `PanelglassColorsTest` |
 | **FR-25** | Settings › Backup & restore saves sites, glossaries, series notes and translation notes to a JSON file and merges them back; API keys and other settings are never included. | `AppBackupTest`, `SettingsBackupTest` |
 
 ---
@@ -170,6 +170,24 @@ flowchart TD
 | `:app` | Application class, Hilt dependency root, navigation host, update dialog | `MainActivity`, `PanelglassApp`, `UpdateHost` |
 
 ---
+
+### Theming: four themes, light and dark
+
+`AppTheme` (Default, Panel Pop, Soft Bloom, Paper & Ink) and `ThemeMode` (Light, Dark, Follow the phone; default
+Follow) are independent settings in `SettingsRepository`, so there are eight looks. `colorsFor(theme, dark)` returns
+one of eight `PanelglassColors` palettes; `PanelglassTheme(theme, dark)` provides it (`LocalPanelglassColors`,
+`LocalDarkTheme`) and a Material `colorScheme` built from it (`darkColorScheme` in dark), so dialogs, sheets, text
+fields, switches and menus follow. `MainActivity` resolves Follow with `isSystemInDarkTheme()` (live) and flips the
+status and navigation bar icons with `enableEdgeToEdge`. Screens never branch on the mode: they read **roles** from
+`Tokens`.
+
+Some roles exist because `Ink` and `Bg` swap places in dark and a colour used as a surface must not: `chrome` /
+`chromeRaised` / `onChrome` (the reader's top and bottom bars, dark in both modes), `onYellow` (text and icons on the
+accent, dark on the bright accents and light on Paper & Ink's indigo), `outline` / `badge` (Panel Pop's bold outlines
+and banner, near-black in light and light ink in dark), `onTile` (letters on a pale tile) and `glow` (Soft Bloom's
+glow, which replaces a shadow that does not show on a dark page). Text on an `Ink` fill uses `Card`, never a fixed
+white. The Appearance page previews each theme card in the mode in force. Backups do not carry the theme or the mode.
+Pages and patches over manga are not themed.
 
 ## Runtime Component Interactions
 
@@ -295,7 +313,7 @@ Every pipeline stage is monitored by a **50-second watchdog timer** in the reade
 
 | Test Suite | Execution Command | Scope |
 |---|---|---|
-| **JVM Unit Tests** | `./gradlew testDebugUnitTest :core:model:test` | All 1018 JVM unit tests across all modules (MockWebServer, Robolectric). |
+| **JVM Unit Tests** | `./gradlew testDebugUnitTest :core:model:test` | All 1031 JVM unit tests across all modules (MockWebServer, Robolectric). |
 | **Coverage Report** | `./gradlew jacocoUnitTestReport` | Line and branch coverage via JaCoCo. |
 | **Secure KeyStore Test** | `./gradlew :core:data:connectedDebugAndroidTest` | Real Android Keystore AES-GCM round-trip on hardware. |
 | **Pipeline Device Test**| `./gradlew :core:pipeline:connectedDebugAndroidTest` | End-to-end screen capture, detection, and rendering on device. |

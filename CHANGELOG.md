@@ -16,6 +16,8 @@ workflow publishes the version's section as the GitHub Release notes.
 - **A free-order Sites list.** Hold any site or folder and drag it up or down to put it where you want, mixed freely; the others slide out of the way as you go. New sites and folders go to the end.
 - **A "+" button on the Sites tab.** One floating button creates a new folder or adds a site (inside a folder it adds a site straight away). The dashed "New folder" and "Add site" rows only show while the list is empty.
 - **Clean reading.** A semi-transparent eye button in the reader's bottom-left corner hides the address bar, the blocked-requests note, the translation bar and the Android system bars, leaving only the page. Translation keeps running; tap the eye (or go Back) to bring the bars back.
+- **Dark mode.** Every theme (Default, Panel Pop, Soft Bloom, Paper & Ink) now has a dark version, and Settings › Appearance has a new Mode choice above the themes: Light, Dark, or Follow the phone (the default, which switches by itself when the phone does). The theme cards preview the mode you are in, and the status and navigation bar icons follow it. The reader's top and bottom bars stay dark in both modes.
+- **Soft Bloom's accent buttons read better.** Text and icons on the lavender accent are now dark plum instead of white.
 
 ### Changed
 
