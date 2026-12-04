@@ -73,6 +73,12 @@ object PageScanPlan {
     /** The page's URL without its #fragment, for "did the page change" checks. */
     fun pageKey(url: String): String = url.substringBefore('#')
 
+    /**
+     * The page's URL without its query or #fragment: a single-page reader that moves to another chapter changes it,
+     * while one that writes the page number into the query as the reader scrolls (`?p=3`) does not.
+     */
+    fun chapterKey(url: String): String = url.substringBefore('#').substringBefore('?')
+
     /** How far the page may miss a scroll target before it is taken for a page that does not scroll as a window. */
     const val SCROLL_EPSILON = 2
 

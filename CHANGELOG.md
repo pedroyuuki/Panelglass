@@ -21,6 +21,8 @@ workflow publishes the version's section as the GitHub Release notes.
 
 ### Changed
 
+- **Scrolling back keeps the translation.** The reader now keeps the translated bubbles of the whole page instead of only the few screens around you, so scrolling back up shows them at once instead of translating them again.
+- **Translation starts sooner after a scroll and never throws work away.** The reader picks up a new screen a little sooner after you stop scrolling, and a translation already running is no longer cancelled when you scroll on: it finishes, and the new screen follows right after.
 - **Sites open directly.** Tapping a site no longer asks for the languages; it opens where you stopped reading. Each site card has a star (favorite) and a gear that opens the site's settings, where you can also pick a translation engine and model for that site and restart reading from the beginning. Favorites are no longer a separate "Pinned" section: a site you had pinned is now a favorite.
 
 ## [0.7.0] - 2026-11-23

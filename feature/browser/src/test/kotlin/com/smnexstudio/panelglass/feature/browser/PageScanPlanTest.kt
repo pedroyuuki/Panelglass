@@ -76,6 +76,8 @@ class PageScanPlanTest {
     @Test fun thePageKeyDropsTheFragment() {
         assertEquals("https://a/b?x=1", PageScanPlan.pageKey("https://a/b?x=1#c"))
         assertEquals("https://a/b?x=1", PageScanPlan.pageKey("https://a/b?x=1"))
+        assertEquals("https://a/b", PageScanPlan.chapterKey("https://a/b?p=3#c"))
+        assertEquals("https://a/b", PageScanPlan.chapterKey("https://a/b"))
     }
 
     @Test fun aPageThatStaysAtTheTopDidNotMove() {

@@ -293,7 +293,7 @@ To prevent CPU and GPU starvation, pipeline stages enforce isolated concurrency 
 Every pipeline stage is monitored by a **50-second watchdog timer** in the reader (240 s in the Studio, where an on-device model can need minutes per group). If a stage hangs, only that specific image fails with a typed error; the rest of the application remains responsive.
 
 ### Memory Pruning & Budgets
-- **Continuous Reading:** Patches farther than 3 screens away from the viewport are pruned from memory and re-created if scrolled back.
+- **Continuous Reading:** The page's patches are kept under a 96 MB budget (the farthest from the viewport are dropped first), so scrolling back shows them without translating again. A settled scroll never cancels a capture that is running: the next viewport is captured when it ends.
 - **Whole-Page Scan:** Patches are retained under a **96 MB** decoded bitmap memory budget (`PAGE_PATCH_BUDGET_BYTES`). When exceeded, the most distant patches are dropped first.
 - **Memory Pressure Handling (`onTrimMemory`):** From `TRIM_MEMORY_RUNNING_LOW`, idle manga-ocr, LaMa and on-device LLM sessions are released. Once the UI is hidden (`onHidden`) an idle LLM goes at once; one that is mid-translation goes 5 s after its last call (`releaseGraceMs`). All reload lazily on the next call.
 

@@ -65,6 +65,21 @@ internal object ChromeToggle {
 }
 
 /**
+ * What a settled scroll does about the viewport. A capture already running is never cancelled for a new one: its
+ * engine call is the expensive part, and its patches stay useful (the whole page's are kept). The new viewport is
+ * captured once it ends; bubbles it already patched are skipped then.
+ */
+internal object ScrollCapture {
+    enum class Action { NONE, NOW, AFTER_CURRENT }
+
+    fun action(wanted: Boolean, busy: Boolean): Action = when {
+        !wanted -> Action.NONE
+        busy -> Action.AFTER_CURRENT
+        else -> Action.NOW
+    }
+}
+
+/**
  * The reader's frame: the top bars, the page, the bottom bar, and the eye button that hides everything but the page.
  * [clean] hides the bars (and, through [ImmersiveSystemBars], the system bars). Back in clean mode leaves it first.
  *

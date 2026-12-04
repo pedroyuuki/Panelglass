@@ -328,6 +328,7 @@ class ReaderViewModel @Inject constructor(
         gestureJob?.cancel(); gestureJob = null
         settleJob?.cancel(); settleJob = null
         screenJob?.cancel(); screenJob = null
+        capturePending = false
         capture = null
         _screen.value = ScreenSession()
     }
@@ -362,7 +363,11 @@ class ReaderViewModel @Inject constructor(
             val revealed = deferred.any {
                 it.top * k >= y + EDGE_MARGIN && it.bottom * k <= y + vh - EDGE_MARGIN && it.left * k >= x && it.right * k <= x + vw
             }
-            if (moved || revealed) translateViewport()
+            when (ScrollCapture.action(moved || revealed, busy = screenJob?.isActive == true)) {
+                ScrollCapture.Action.NOW -> translateViewport()
+                ScrollCapture.Action.AFTER_CURRENT -> capturePending = true
+                ScrollCapture.Action.NONE -> Unit
+            }
         }
     }
 
@@ -373,8 +378,16 @@ class ReaderViewModel @Inject constructor(
         val cfg = _ui.value.config ?: return
         val cap = capture ?: return
         screenJob?.cancel()
-        screenJob = viewModelScope.launch { translateViewportOnce(followUps = true) }
+        // This capture covers the viewport as it is now: a scroll that asked for one while the last was running is served.
+        capturePending = false
+        screenJob = viewModelScope.launch {
+            translateViewportOnce(followUps = true)
+            if (capturePending) { capturePending = false; viewModelScope.launch { translateViewport() } }
+        }
     }
+
+    /** A settled scroll wanted a capture while one was running ([ScrollCapture.Action.AFTER_CURRENT]). */
+    private var capturePending = false
 
     /**
      * What one viewport translation did: whether it captured at all, the failure it hit, and the follow-up the
@@ -785,19 +798,12 @@ class ReaderViewModel @Inject constructor(
     /** ML Kit tags named in the UI's language ("Hindi, Arabic"). */
     fun packNames(tags: List<String>): String = tags.joinToString(", ") { languageName(it) }
 
-    /** Keep memory bounded: patches further than a few screens from the viewport are dropped (they are re-made on return). */
-    private fun prune(patches: List<ScreenPatch>, scrollY: Int, viewportH: Int, scale: Float): List<ScreenPatch> {
-        val keep = viewportH * KEEP_SCREENS
-        return patches.filter { val r = it.rectAt(scale); r.bottom >= scrollY - keep && r.top <= scrollY + viewportH + keep }
-    }
-
     /**
-     * Which patches to keep. While a page is held (a whole-page scan), they are kept whole under a memory budget:
-     * the ones farthest from the viewport go first. Otherwise the usual few screens are kept and the rest are
-     * re-made on return.
+     * Which patches to keep: the whole page's, under a memory budget, the ones farthest from the viewport going first.
+     * Scrolling back shows what was already translated instead of reading and translating it again (a few screens
+     * away was the old cut, and the on-device model then spent seconds per screen on the way back).
      */
     private fun keepPatches(patches: List<ScreenPatch>, scrollY: Int, viewportH: Int, scale: Float): List<ScreenPatch> {
-        if (!holdPage) return prune(patches, scrollY, viewportH, scale)
         val viewportCentre = scrollY + viewportH / 2
         return PageScanPlan.evictFarthest(
             patches,
@@ -1282,6 +1288,8 @@ class ReaderViewModel @Inject constructor(
     override fun onProgressUrl(url: String) {
         // A single-page-app chapter change with no page load: the patches of the old chapter are void.
         if (holdPage && PageScanPlan.pageKey(url) != scanPageKey) clearScreenPatches()
+        // The whole page's patches are kept now, so another chapter must not inherit them.
+        else if (_screen.value.patches.isNotEmpty() && PageScanPlan.chapterKey(url) != PageScanPlan.chapterKey(_ui.value.url)) clearScreenPatches()
         _ui.update { it.copy(url = url, canGoBack = web?.canGoBack() == true) }
     }
 
@@ -1297,7 +1305,7 @@ class ReaderViewModel @Inject constructor(
 
     private companion object {
         /** Quiet time after the last scroll event before the viewport counts as settled. */
-        const val SETTLE_MS = 450L
+        const val SETTLE_MS = 300L
         /** The reading position goes to the database at most this often (the last one always goes out when the reader is left). */
         const val PROGRESS_WRITE_MS = 2_000L
         /** How long going to the background waits for the page to report its position. */
@@ -1307,9 +1315,8 @@ class ReaderViewModel @Inject constructor(
         /** Zoom steps smaller than this are the same zoom (WebView reports the scale as a float). */
         const val ZOOM_EPSILON = 0.001f
         /** Fraction of the viewport the page must have moved before a settled viewport is captured again. */
-        const val MIN_MOVE = 0.2f
+        const val MIN_MOVE = 0.12f
         const val DUPLICATE_OVERLAP = 0.5f
-        const val KEEP_SCREENS = 3
         /** Pixels a deferred block must clear the viewport edge by before it counts as whole (the pipeline's own cut margin plus slack). */
         const val EDGE_MARGIN = 8
         /**
@@ -1331,7 +1338,7 @@ class ReaderViewModel @Inject constructor(
         const val SCAN_BOTTOM_WAIT_MS = 1_500L
         /** How long a scan waits for images that were still downloading. */
         const val SCAN_LOAD_WAIT_MS = 15_000L
-        /** Memory the held page's patches may take; the farthest from the viewport go first. */
+        /** Memory the page's patches may take (continuous reading and a scan alike); the farthest from the viewport go first. */
         const val PAGE_PATCH_BUDGET_BYTES = 96L * 1024 * 1024
     }
 }
