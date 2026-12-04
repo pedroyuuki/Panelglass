@@ -11,3 +11,19 @@ enum class AppTheme(val id: String, val label: String, val subtitle: String) {
             entries.firstOrNull { it.id.equals(id, ignoreCase = true) || it.name.equals(id, ignoreCase = true) } ?: DEFAULT
     }
 }
+
+/** Light or dark look, independent of the [AppTheme]; [SYSTEM] follows the phone and is the default. */
+enum class ThemeMode(val id: String) {
+    SYSTEM("system"), LIGHT("light"), DARK("dark");
+
+    /** Whether the dark palette is in force, given the phone's own setting. */
+    fun isDark(systemDark: Boolean): Boolean = when (this) {
+        SYSTEM -> systemDark
+        LIGHT -> false
+        DARK -> true
+    }
+
+    companion object {
+        fun fromId(id: String?): ThemeMode = entries.firstOrNull { it.id.equals(id, ignoreCase = true) } ?: SYSTEM
+    }
+}

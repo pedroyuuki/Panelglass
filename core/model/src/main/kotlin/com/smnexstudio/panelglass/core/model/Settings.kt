@@ -31,6 +31,8 @@ data class Settings(
     val translateOnOpen: Boolean = false,
     val blockListUpdatedAt: Long = 0L,
     val appTheme: AppTheme = AppTheme.DEFAULT,
+    /** Light, dark or follow the phone (the default); applies to every [appTheme]. */
+    val themeMode: ThemeMode = ThemeMode.SYSTEM,
     /** Where Qwen runs; [QwenBackend.AUTO] decides by the phone's RAM. */
     val qwenBackend: QwenBackend = QwenBackend.AUTO,
     /** Notes for the AI engines on every series (tone, honorifics); a series adds its own in the reader. */

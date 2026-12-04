@@ -8,6 +8,7 @@ import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import com.smnexstudio.panelglass.core.model.AppTheme
+import com.smnexstudio.panelglass.core.model.ThemeMode
 import com.smnexstudio.panelglass.core.model.BubbleFont
 import com.smnexstudio.panelglass.core.model.ContextMode
 import com.smnexstudio.panelglass.core.model.EngineId
@@ -50,6 +51,7 @@ class SettingsRepository @Inject constructor(
         val blockListUpdatedAt = longPreferencesKey("blockListUpdatedAt")
         val contextMode = stringPreferencesKey("contextMode")
         val theme = stringPreferencesKey("appTheme")
+        val themeMode = stringPreferencesKey("themeMode")
         val pageTarget = stringPreferencesKey("pageTranslateTarget")
         val studioExportFormat = stringPreferencesKey("studioExportFormat")
         val studioExportQuality = stringPreferencesKey("studioExportQuality")
@@ -97,6 +99,7 @@ class SettingsRepository @Inject constructor(
             translateOnOpen = p[K.translateOnOpen] ?: d.translateOnOpen,
             blockListUpdatedAt = p[K.blockListUpdatedAt] ?: d.blockListUpdatedAt,
             appTheme = p[K.theme]?.let { AppTheme.fromId(it) } ?: d.appTheme,
+            themeMode = p[K.themeMode]?.let { ThemeMode.fromId(it) } ?: d.themeMode,
             qwenBackend = p[K.qwenBackend]?.let { enumOrNull<QwenBackend>(it) } ?: d.qwenBackend,
             translationNotes = p[K.translationNotes] ?: d.translationNotes,
             autoUpdateCheck = p[K.autoUpdateCheck] ?: d.autoUpdateCheck,
@@ -171,6 +174,7 @@ class SettingsRepository @Inject constructor(
     suspend fun setReaderFont(id: String?) { dataStore.edit { it[K.readerFont] = id.orEmpty() } }
     suspend fun setBlockListUpdatedAt(v: Long) { dataStore.edit { it[K.blockListUpdatedAt] = v } }
     suspend fun setAppTheme(v: AppTheme) { dataStore.edit { it[K.theme] = v.id } }
+    suspend fun setThemeMode(v: ThemeMode) { dataStore.edit { it[K.themeMode] = v.id } }
     suspend fun setQwenBackend(v: QwenBackend) { dataStore.edit { it[K.qwenBackend] = v.name } }
     /** When GitHub was last asked for a newer release (the daily check). */
     suspend fun updateCheckedAt(): Long = dataStore.data.first()[K.updateCheckedAt] ?: 0L
