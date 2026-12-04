@@ -22,6 +22,9 @@ workflow publishes the version's section as the GitHub Release notes.
 ### Changed
 
 - **Scrolling back keeps the translation.** The reader now keeps the translated bubbles of the whole page instead of only the few screens around you, so scrolling back up shows them at once instead of translating them again.
+- **Bubbles appear one by one with the on-device models.** With Gemma or Qwen on the phone, each bubble is lettered as soon as the model has finished its line, instead of waiting for the whole group of four.
+- **A line already translated is never translated again.** The app remembers each bubble it has translated (per language pair, engine, model and series notes), so the same text seen again — scrolling back, another screen of the same page — is lettered at once without asking the model. **Re-translate** still asks it afresh. Clearing the translated pages cache in Settings › Storage clears these too, and its size counts them.
+- **You can see which bubbles are being translated.** While a screen is being translated, each bubble found gets a soft pulsing outline with a small "…" badge (a still outline when animations are off on the phone), and it goes away as the translated bubble appears. The outline never covers the lettering and is never read as text.
 - **Translation starts sooner after a scroll and never throws work away.** The reader picks up a new screen a little sooner after you stop scrolling, and a translation already running is no longer cancelled when you scroll on: it finishes, and the new screen follows right after.
 - **Sites open directly.** Tapping a site no longer asks for the languages; it opens where you stopped reading. Each site card has a star (favorite) and a gear that opens the site's settings, where you can also pick a translation engine and model for that site and restart reading from the beginning. Favorites are no longer a separate "Pinned" section: a site you had pinned is now a favorite.
 

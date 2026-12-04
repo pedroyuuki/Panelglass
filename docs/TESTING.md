@@ -14,14 +14,14 @@ For architectural components under test, see [ARCHITECTURE.md](ARCHITECTURE.md).
 - [Test Harness Architecture & Seams](#test-harness-architecture--seams)
 - [Unit Test Catalog by Module](#unit-test-catalog-by-module)
   - [core:model (85 tests)](#coremodel-85-tests)
-  - [core:data (128 tests)](#coredata-128-tests)
-  - [core:engine (171 tests)](#coreengine-171-tests)
+  - [core:data (124 tests)](#coredata-124-tests)
+  - [core:engine (175 tests)](#coreengine-175-tests)
   - [core:ocr (45 tests)](#coreocr-45-tests)
   - [core:render (62 tests)](#corerender-62-tests)
-  - [core:pipeline (27 tests)](#corepipeline-27-tests)
-  - [feature:browser (95 tests)](#featurebrowser-95-tests)
+  - [core:pipeline (33 tests)](#corepipeline-33-tests)
+  - [feature:browser (104 tests)](#featurebrowser-104-tests)
   - [feature:studio (241 tests)](#featurestudio-241-tests)
-  - [feature:settings (61 tests)](#featuresettings-61-tests)
+  - [feature:settings (62 tests)](#featuresettings-62-tests)
   - [feature:library (68 tests)](#featurelibrary-68-tests)
   - [app (21 tests)](#app-21-tests)
   - [core:ui (27 tests)](#coreui-27-tests)
@@ -37,7 +37,7 @@ For architectural components under test, see [ARCHITECTURE.md](ARCHITECTURE.md).
 
 ```
 ┌────────────────────────────────────────────────────────────────────────┐
-│  TOTAL JVM UNIT TESTS: 1032 tests across 132 test classes (all passing)│
+│  TOTAL JVM UNIT TESTS: 1047 tests across 135 test classes (all passing)│
 │  INSTRUMENTED TESTS:   2 on-device hardware tests                      │
 │  CODE COVERAGE (from the last 690-test run, not yet re-measured):      │
 │  56.9% Line / 41.7% Branch; logic 66.9%, Compose UI 41.8%              │
@@ -110,13 +110,15 @@ Panelglass adheres to strict testing constraints to keep unit tests deterministi
 | `ModelSizeHintTest` | 3 | Parses small-model parameter hints (e.g. `1.5B`, `0.5B`) from model identifiers. |
 | `SettingsResolveTest` | 6 | Per-site engine and model take precedence over the global settings. |
 
-### core:data (128 tests)
+### core:data (124 tests)
 | Test Class | Tests | Scope & Key Behaviors Verified |
 |---|---|---|
 | `AppBackupTest` | 9 | Full JSON backup and restore round-trip; safe merging (updates matches, inserts new, deletes nothing); schema validation and size bounds. |
 | `Migration3To4Test` | 2 | Database migration from v3 to v4: preserves sites, history, glossary; drops legacy OCR caches. |
 | `Migration4To5Test` | 2 | Database migration from v4 to v5: adds pronoun fields to glossary entries; creates series notes table. |
 | `Migration5To6Test` | 2 | Database migration from v5 to v6: adds favorite, folder, model and progress columns and the `folders` table; pinned sites become favorites. |
+| `Migration6To7Test` | 2 | Database migration from v6 to v7: creates the `translation_memo` table; sites and the SFX cache survive. |
+| `TranslationMemoRepositoryTest` | 5 | Translation memo: lookups (also past one statement's parameter cap), replace, LRU eviction in batches past 20 000 rows, clear and size. |
 | `RetiredSfxModeTest` | 3 | Backward-compatibility migration of retired Gloss/Overlay SFX modes to Replace mode. |
 | `StudioDaoTest` | 14 | Room operations for Studio library: chapter numbering, page reordering, cascade deletion of image files, orphan sweeps. |
 | `SiteDaoProgressTest` | 6 | Reading progress writes, favorites and folder assignment on the sites table. |
@@ -129,10 +131,10 @@ Panelglass adheres to strict testing constraints to keep unit tests deterministi
 | `SystemDownloadsIntegrityTest`| 5 | SHA-256 verification of downloaded models before moving to production directories. |
 | `HttpsOnlyTest` | 1 | Interceptor gating preventing cleartext network transmissions. |
 
-### core:engine (171 tests)
+### core:engine (175 tests)
 | Test Class | Tests | Scope & Key Behaviors Verified |
 |---|---|---|
-| `RegistryAndQwenTest` | 28 | Engine resolution; missing key errors; on-device prompt formatting; model switching; 5 s grace period background release. |
+| `RegistryAndQwenTest` | 32 | Engine resolution; missing key errors; on-device prompt formatting; model switching; 5 s grace period background release; streamed replies: which lines are final (`LocalPrompt.finishedItems`) and each item handed on once. |
 | `ProviderEngineTest` | 8 | MockWebServer tests for cloud engines; handles 401 unauthorized; model selection fallback. |
 | `LlmContractTest` | 17 | JSON array contract parsing; output token budget caps (`300 + 120` tokens); source-echo stripping; foreign script purge. |
 | `LlmContractTolerantParseTest`| 19 | Lenient JSON parsing for home servers (code blocks, wrapped objects, extra keys); partial salvage. |
@@ -180,19 +182,20 @@ Panelglass adheres to strict testing constraints to keep unit tests deterministi
 | `PanelInkTest` | 3 | Contrast calculation for inpainting ink: selects black or white based on background luminance. |
 | `RegionRendererTest` | 6 | End-to-end patch generation: creates WebP bitmaps formatted to exact region geometry. |
 
-### core:pipeline (27 tests)
+### core:pipeline (33 tests)
 | Test Class | Tests | Scope & Key Behaviors Verified |
 |---|---|---|
-| `TranslationPipelineTest` | 10 | Stage gates, per-stage watchdog, patch-cache hits and misses, Re-translate bypassing the cache, streamed patches. |
+| `TranslationPipelineTest` | 16 | Stage gates, per-stage watchdog, patch-cache hits and misses, Re-translate bypassing the cache, streamed patches; per-bubble streaming (rendered before the group ends, once each, same result); translation memo (hits skip the engine, only misses sent, Re-translate ignores it); bubbles reported before their patches. |
 | `DetectionStageTest` | 7 | Detect, build, classify and order; nested readings dropped; text boxes of one balloon merged; unreadable SFX handling. |
 | `TileDetectionTest` | 8 | Overlapping tile plan for tall webtoon strips and merging of boxes seen in two tiles. |
 | `SeriesResolverTest` | 2 | Series glossary and notes merged and hashed into the cache key before lookup. |
 
-### feature:browser (95 tests)
+### feature:browser (104 tests)
 | Test Class | Tests | Scope & Key Behaviors Verified |
 |---|---|---|
 | `BlockListTest` | 11 | Parses AdBlock and hosts formats; verifies exact host and subdomain blocking rules. |
 | `PageScanPlanTest` | 17 | Whole-page scan planner: 70% step sizing; 96 MB patch cache memory budget; edge cases. |
+| `PendingMarkersTest` | 5 | Which "translating" markers a new patch resolves (covers half or more); marker placement in CSS pixels. |
 | `PatchAnchorTest` | 8 | Pins patches to underlying DOM image keys; maintains alignment during zoom and scroll. |
 | `SessionLanguagesTest` | 4 | Session language resolution: site overrides vs. DOM auto-detection vs. intent extras. |
 | `SiteEngineChoiceTest` | 2 | Binding the engine when a model is picked for a site under the default engine. |
@@ -236,10 +239,10 @@ Panelglass adheres to strict testing constraints to keep unit tests deterministi
 | `FontsViewModelTest` | 6 | Custom user font import, validation, and role assignment. |
 | `ReviewSavingTest` | 5 | Validates that bubble text edits auto-save 400 ms after typing pauses. |
 
-### feature:settings (61 tests)
+### feature:settings (62 tests)
 | Test Class | Tests | Scope & Key Behaviors Verified |
 |---|---|---|
-| `SettingsViewModelTest` | 13 | Engine selection flows; API key sheets; language swapping; storage measurement. |
+| `SettingsViewModelTest` | 15 | Engine selection flows; API key sheets; language swapping; storage measurement; clearing the page cache clears the translation memo. |
 | `SettingsBackupTest` | 5 | Backup & restore view model: file validation, error handling, transactional restore. |
 | `SettingsScreenTest` | 27 | Compose UI testing for settings hub and sub-pages; accessibility TalkBack labels; the Light / Dark / Follow-the-phone choice. |
 | `MarkdownLiteTest` | 6 | In-app Markdown renderer: parses headings, links, bullets, and privacy documents. |

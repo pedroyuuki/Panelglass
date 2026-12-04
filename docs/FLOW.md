@@ -121,6 +121,8 @@ flowchart TD
 - **Series Resolution First:** Glossaries and notes are merged and hashed before cache inspection.
 - **Dynamic Detection:** Bounding boxes are computed dynamically on every scroll step; only rendered patches are cached.
 - **Immediate Streaming:** Each region's patch is emitted the instant it finishes rendering, allowing bubbles to appear progressively on screen.
+- **Translation Memo:** Before any engine call, the reader looks every bubble's text up in the translation memo (same text, languages, engine, model and series notes); hits are lettered at once and only the rest is sent. Re-translate skips it.
+- **"Translating" Markers:** Between detection and its patch, each bubble being translated carries a pulsing outline with a "…" badge; it is hidden while the screen is captured so OCR never reads it.
 - **Async WebP Encoding:** Overlays render raw in-memory bitmaps immediately; disk caching encodes WebP asynchronously off the main thread.
 
 ---
@@ -137,6 +139,7 @@ flowchart TD
 
 ### On-Device LLMs (LiteRT-LM Gemma 4 & Qwen 2.5)
 - **Context Groups:** Viewport regions are dispatched in sequential batches of 4 bubbles following reading order.
+- **Per-Bubble Streaming:** The reply is streamed as numbered lines; each line is lettered on screen as soon as a newline closes it (after the same filters as the whole reply), so the first bubble of a group appears about a second in instead of when the group ends.
 - **KV Cache Protection:** Prompts are restricted to a maximum of 12 items to stay within the 4096-token shared KV cache.
 - **Output Sanitization:** Strips accidental source echoes (`withoutSource`) and purges foreign script contamination (`withoutStrayScript`).
 
