@@ -1,5 +1,6 @@
 package com.smnexstudio.panelglass.feature.library
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
@@ -44,6 +45,7 @@ import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -70,6 +72,7 @@ internal fun LibraryFab(
     val expanded = open && visible && !addsDirectly
     val animate = animationsEnabled()
     val rotation by animateFloatAsState(if (expanded) 45f else 0f, if (animate) tween(180) else tween(0), label = "fabRotation")
+    BackHandler(enabled = expanded) { open = false }
     Box(modifier.fillMaxSize()) {
         AnimatedVisibility(expanded, enter = fadeIn(tween(if (animate) 150 else 0)), exit = fadeOut(tween(if (animate) 120 else 0))) {
             Box(
@@ -115,7 +118,7 @@ internal fun LibraryFab(
 @Composable
 private fun SpeedDialAction(label: String, icon: ImageVector, onClick: () -> Unit) {
     Row(
-        Modifier.clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, onClick = onClick),
+        Modifier.clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, role = Role.Button, onClick = onClick),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Surface(shape = RoundedCornerShape(50), color = Tokens.Card, border = BorderStroke(1.dp, Tokens.Border), shadowElevation = 2.dp) {

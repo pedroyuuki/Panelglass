@@ -1,5 +1,7 @@
 package com.smnexstudio.panelglass.feature.library
 
+import android.view.MotionEvent
+import androidx.compose.ui.input.pointer.motionEventSpy
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.lazy.LazyListState
@@ -157,6 +159,9 @@ internal class DragState {
     }
 
     /** Set by [TrackDropPosition]: re-reads the list and updates [decision] and [liveOrder] for the finger's place. */
+    /** The system cancelled the touch (not a lift): whatever follows is no drop. */
+    var sawCancel = false
+
     var recompute: (() -> Unit)? = null
 
     fun move(to: Offset) {
@@ -228,14 +233,18 @@ internal fun Modifier.dragToFolder(
     val ended by rememberUpdatedState(onEnd)
     val order by rememberUpdatedState(currentOrder)
     val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
-    return pointerInput(state, rtl, enabled) {
+    return motionEventSpy {
+        if (it.actionMasked == MotionEvent.ACTION_DOWN) state.sawCancel = false
+        if (it.actionMasked == MotionEvent.ACTION_CANCEL) state.sawCancel = true
+        false
+    }.pointerInput(state, rtl, enabled) {
         if (!enabled) return@pointerInput
         awaitEachGesture {
             val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
             val at = down.position + state.origin
             val key = state.cardAt(at) ?: return@awaitEachGesture
             // The buttons sit at the card's trailing end: holding them must not lift the card.
-            val zone = if (key is LibraryItemKey.OfFolder) 52.dp.toPx() else 96.dp.toPx()
+            val zone = if (key is LibraryItemKey.OfFolder) 72.dp.toPx() else 96.dp.toPx()
             if (state.inActionStrip(key, at, zone, rtl)) return@awaitEachGesture
             // Hold still for the long-press time; moving off, lifting, or a scroll taking the move cancels.
             val held = try {
@@ -261,6 +270,8 @@ internal fun Modifier.dragToFolder(
                 while (true) {
                     val ch = awaitPointerEvent(PointerEventPass.Initial).changes.firstOrNull { it.id == down.id } ?: break
                     ch.consume()
+                    // A system cancel also arrives as "pointer up": it is not a drop.
+                    if (state.sawCancel) break
                     if (ch.changedToUpIgnoreConsumed()) { lifted = true; break }
                     state.move(ch.position + state.origin)
                 }

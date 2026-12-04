@@ -309,7 +309,7 @@ fun LibraryScreen(
         }
         LibraryFab(
             visible = drag.draggingKey == null && landing == null,
-            addsDirectly = openId != null,
+            addsDirectly = openId != null && !searching,
             onAddSite = { adding = true },
             onNewFolder = { newFolder = true },
         )
@@ -329,7 +329,7 @@ fun LibraryScreen(
         onDismiss = { adding = false },
     ) { n, u, src, tgt, engine, model ->
         // Only what differs from Settings is pinned to the site; otherwise it follows Settings.
-        vm.add(n, u, src.takeIf { it != settings.defaultSourceLang }, tgt.takeIf { it != settings.defaultTargetLang }, engine, model, folderId = openId)
+        vm.add(n, u, src.takeIf { it != settings.defaultSourceLang }, tgt.takeIf { it != settings.defaultTargetLang }, engine, model, folderId = openId.takeIf { !searching })
         adding = false
     }
 

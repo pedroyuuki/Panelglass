@@ -163,6 +163,28 @@ class LibraryScreenTest {
         waitFor(s(UiR.string.folder_name))
     }
 
+    @Test fun searchingInsideAFolderTheFabOffersTheSpeedDialAgain() {
+        val f = folder("Manga")
+        inFolder("Inkwell", "https://comics.example.org/", f)
+        library()
+        waitFor("Manga")
+        compose.onNodeWithText("Manga").tap()
+        waitFor("Inkwell")
+        compose.onNode(hasSetTextAction()).performTextInput("ink")
+        compose.onNodeWithContentDescription(s(UiR.string.cd_fab_add)).tap()
+        waitFor(s(UiR.string.fab_new_folder))
+    }
+
+    @Test fun backClosesTheSpeedDial() {
+        add("Inkwell", "https://comics.example.org/")
+        library()
+        waitFor("Inkwell")
+        compose.onNodeWithContentDescription(s(UiR.string.cd_fab_add)).tap()
+        waitFor(s(UiR.string.fab_new_folder))
+        compose.runOnUiThread { compose.activity.onBackPressedDispatcher.onBackPressed() }
+        waitGone(s(UiR.string.fab_new_folder))
+    }
+
     @Test fun theFabAddsASiteStraightAwayInsideAFolder() {
         folder("Manga")
         library()

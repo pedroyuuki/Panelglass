@@ -25,6 +25,7 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.border
 import androidx.compose.material3.IconButton
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
 import android.provider.Settings
@@ -96,10 +97,15 @@ internal fun FolderCard(
     val iconGrow by animateFloatAsState(if (hover) 1.18f else 1f, if (animate) bouncy else snap(), label = "folderIconGrow")
     val popScale = remember { Animatable(1f) }
     val wiggle = remember { Animatable(0f) }
+    // Only a landing that happens while this card is shown pops: a card entering composition starts "handled".
+    var handled by remember { mutableIntStateOf(pop) }
     LaunchedEffect(pop) {
-        if (pop > 0 && animate) {
+        if (pop > handled) {
+            handled = pop
+            if (animate) {
             popScale.animateTo(1.08f, tween(90))
             popScale.animateTo(1f, spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = Spring.StiffnessMedium))
+            }
         }
     }
     LaunchedEffect(hover) {
