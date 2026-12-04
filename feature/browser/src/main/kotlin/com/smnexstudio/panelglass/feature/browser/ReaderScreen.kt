@@ -417,13 +417,12 @@ fun ReaderScreen(
                     else TextAction(stringResource(UiR.string.reader_stop), Tokens.Yellow) { vm.stopScreen() }
                 }
             } else {
-                // idle: [ Start ] Gemini 2.5 Flash · JA → EN — the engine is chosen in Settings, the label only reports it.
+                // idle: Gemini 2.5 Flash · JA → EN  [ Start ] — Start sits where Stop will, so one place starts and stops.
+                // The engine is chosen in Settings, the label only reports it.
                 Row(
                     Modifier.fillMaxWidth().heightIn(min = BAR_ROW_HEIGHT).padding(horizontal = 16.dp, vertical = 8.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    PrimaryPill(stringResource(UiR.string.reader_start), onClick = { vm.startScreen { captureViewport(webView) } })
-                    Spacer(Modifier.size(16.dp))
                     Text(
                         text = vm.engineLabel(),
                         style = MaterialTheme.typography.bodyMedium,
@@ -432,6 +431,8 @@ fun ReaderScreen(
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                     )
+                    Spacer(Modifier.size(16.dp))
+                    PrimaryPill(stringResource(UiR.string.reader_start), onClick = { vm.startScreen { captureViewport(webView) } })
                 }
             }
         }

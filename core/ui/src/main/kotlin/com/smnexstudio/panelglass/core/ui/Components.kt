@@ -63,6 +63,8 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
@@ -714,6 +716,23 @@ fun SparkleIcon(size: Int = 18, color: Color = Tokens.YellowDeep) {
 class NavTab(val key: String, val label: String, val icon: ImageVector)
 
 /**
+ * A tab label on one line in its share of the bar: a long label ("Configurações", "Einstellungen") shrinks down to
+ * 8 sp instead of wrapping letter by letter, and only past that is it cut with an ellipsis.
+ */
+@Composable
+private fun NavLabel(
+    text: String, fontFamily: FontFamily, fontSize: TextUnit, fontWeight: FontWeight, color: Color, modifier: Modifier = Modifier,
+) {
+    androidx.compose.foundation.text.BasicText(
+        text,
+        modifier = modifier,
+        style = TextStyle(fontFamily = fontFamily, fontSize = fontSize, fontWeight = fontWeight, color = color, textAlign = TextAlign.Center),
+        maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis,
+        autoSize = androidx.compose.foundation.text.TextAutoSize.StepBased(minFontSize = 8.sp, maxFontSize = fontSize, stepSize = 0.5.sp),
+    )
+}
+
+/**
  * Theme-aware bottom navigation bar:
  * - Default: White bar with yellow pill
  * - Panel Pop: Neo-brutalist panel pill with 2.5dp black border
@@ -783,16 +802,15 @@ fun PillNavBar(tabs: List<NavTab>, selected: String?, onSelect: (String) -> Unit
                 HorizontalDivider(thickness = 1.dp, color = Color(0xFFE4DFD3))
                 Row(
                     Modifier.fillMaxWidth().navigationBarsPadding().padding(top = 10.dp, bottom = 12.dp),
-                    horizontalArrangement = Arrangement.SpaceEvenly,
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     for (t in tabs) {
                         val active = t.key == selected
                         Column(
-                            Modifier.clickable { onSelect(t.key) }.padding(horizontal = 20.dp, vertical = 4.dp),
+                            Modifier.weight(1f).clickable { onSelect(t.key) }.padding(horizontal = 2.dp, vertical = 4.dp),
                             horizontalAlignment = Alignment.CenterHorizontally,
                         ) {
-                            Text(
+                            NavLabel(
                                 t.label,
                                 fontFamily = FontFamily.Serif,
                                 fontSize = 14.sp,
@@ -814,11 +832,11 @@ fun PillNavBar(tabs: List<NavTab>, selected: String?, onSelect: (String) -> Unit
         AppTheme.PANEL_POP -> {
             Column(Modifier.fillMaxWidth().background(Color(0xFFFFF6E9))) {
                 Box(Modifier.fillMaxWidth().height(2.5.dp).background(Color(0xFF111318)))
-                Row(Modifier.fillMaxWidth().navigationBarsPadding().padding(top = 8.dp, bottom = 10.dp), horizontalArrangement = Arrangement.SpaceEvenly) {
+                Row(Modifier.fillMaxWidth().navigationBarsPadding().padding(top = 8.dp, bottom = 10.dp)) {
                     for (t in tabs) {
                         val active = t.key == selected
                         Column(
-                            Modifier.clip(RoundedCornerShape(8.dp)).clickable { onSelect(t.key) }.padding(horizontal = 14.dp, vertical = 2.dp),
+                            Modifier.weight(1f).clip(RoundedCornerShape(8.dp)).clickable { onSelect(t.key) }.padding(horizontal = 2.dp, vertical = 2.dp),
                             horizontalAlignment = Alignment.CenterHorizontally,
                         ) {
                             Box(
@@ -831,7 +849,7 @@ fun PillNavBar(tabs: List<NavTab>, selected: String?, onSelect: (String) -> Unit
                             ) {
                                 Icon(t.icon, contentDescription = t.label, tint = Color(0xFF111318), modifier = Modifier.size(20.dp))
                             }
-                            Text(
+                            NavLabel(
                                 t.label, fontFamily = Jakarta, fontSize = 11.5.sp,
                                 fontWeight = if (active) FontWeight.W800 else FontWeight.W600,
                                 color = if (active) Color(0xFF111318) else Color(0xFF4A4E58),
@@ -845,11 +863,11 @@ fun PillNavBar(tabs: List<NavTab>, selected: String?, onSelect: (String) -> Unit
         AppTheme.DEFAULT -> {
             Column(Modifier.fillMaxWidth().background(Tokens.Card)) {
                 HorizontalDivider(thickness = 1.dp, color = Tokens.Border)
-                Row(Modifier.fillMaxWidth().navigationBarsPadding().padding(top = 8.dp, bottom = 10.dp), horizontalArrangement = Arrangement.SpaceEvenly) {
+                Row(Modifier.fillMaxWidth().navigationBarsPadding().padding(top = 8.dp, bottom = 10.dp)) {
                     for (t in tabs) {
                         val active = t.key == selected
                         Column(
-                            Modifier.clip(RoundedCornerShape(Radii.card)).clickable { onSelect(t.key) }.padding(horizontal = 18.dp, vertical = 2.dp),
+                            Modifier.weight(1f).clip(RoundedCornerShape(Radii.card)).clickable { onSelect(t.key) }.padding(horizontal = 2.dp, vertical = 2.dp),
                             horizontalAlignment = Alignment.CenterHorizontally,
                         ) {
                             Box(
@@ -858,7 +876,7 @@ fun PillNavBar(tabs: List<NavTab>, selected: String?, onSelect: (String) -> Unit
                             ) {
                                 Icon(t.icon, contentDescription = t.label, tint = if (active) Tokens.Ink else Tokens.InkFaint, modifier = Modifier.size(20.dp))
                             }
-                            Text(
+                            NavLabel(
                                 t.label, fontFamily = Jakarta, fontSize = 11.5.sp,
                                 fontWeight = if (active) FontWeight.W700 else FontWeight.W600,
                                 color = if (active) Tokens.Ink else Tokens.InkFaint, modifier = Modifier.padding(top = 4.dp),
