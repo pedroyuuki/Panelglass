@@ -156,6 +156,10 @@
     <string name="settings_translation_model">Modelo de tradução</string>
     <string name="settings_try">Teste uma tradução</string>
     <string name="settings_theme">Tema</string>
+    <string name="settings_mode">Modo</string>
+    <string name="mode_light">Claro</string>
+    <string name="mode_dark">Escuro</string>
+    <string name="mode_system">Seguir o celular</string>
     <string name="settings_fonts">Fontes</string>
     <string name="settings_models">Modelos</string>
     <string name="settings_keys_note">As chaves ficam criptografadas neste dispositivo e só são enviadas ao provedor que você escolheu.</string>

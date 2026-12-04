@@ -152,6 +152,10 @@
     <string name="settings_translation_model">번역 모델</string>
     <string name="settings_try">번역해 보기</string>
     <string name="settings_theme">테마</string>
+    <string name="settings_mode">모드</string>
+    <string name="mode_light">라이트</string>
+    <string name="mode_dark">다크</string>
+    <string name="mode_system">휴대폰 설정 따르기</string>
     <string name="settings_fonts">글꼴</string>
     <string name="settings_models">모델</string>
     <string name="settings_keys_note">키는 이 기기에 암호화되어 저장되며, 선택한 제공업체 외에는 전송되지 않습니다.</string>

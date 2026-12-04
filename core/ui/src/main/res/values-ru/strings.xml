@@ -164,6 +164,10 @@
     <string name="settings_translation_model">Модель перевода</string>
     <string name="settings_try">Попробовать перевод</string>
     <string name="settings_theme">Тема</string>
+    <string name="settings_mode">Режим</string>
+    <string name="mode_light">Светлый</string>
+    <string name="mode_dark">Тёмный</string>
+    <string name="mode_system">Как на телефоне</string>
     <string name="settings_fonts">Шрифты</string>
     <string name="settings_models">Модели</string>
     <string name="settings_keys_note">Ключи хранятся на этом устройстве в зашифрованном виде и передаются только выбранному вами поставщику.</string>

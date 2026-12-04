@@ -17,6 +17,7 @@ import com.smnexstudio.panelglass.core.ocr.MangaOcrStore
 import com.smnexstudio.panelglass.core.ocr.LamaStore
 import com.smnexstudio.panelglass.core.engine.mt.LanguagePackStore
 import com.smnexstudio.panelglass.core.data.download.DownloadNetwork
+import androidx.activity.SystemBarStyle
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
@@ -31,6 +32,7 @@ import androidx.compose.material.icons.filled.Star
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
@@ -77,6 +79,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import com.smnexstudio.panelglass.core.ui.PanelglassTheme
+import com.smnexstudio.panelglass.core.ui.isDarkFor
 import dagger.hilt.android.AndroidEntryPoint
 
 import androidx.compose.runtime.collectAsState
@@ -180,7 +183,10 @@ class MainActivity : ComponentActivity() {
         if (startEngine == null && startExtras?.any != true) lifecycleScope.launch { askNotificationsOnce() }
         setContent {
             val settings by settingsRepo.settings.collectAsState(initial = Settings())
-            PanelglassTheme(theme = settings.appTheme) {
+            // "Follow the phone" reads the system setting live: a switch in the quick settings repaints at once.
+            val dark = isDarkFor(settings.themeMode)
+            SystemBarIcons(dark)
+            PanelglassTheme(theme = settings.appTheme, dark = dark) {
                 PanelglassMain(startUrl, startEngine, startExtras, startChapter)
                 // A newer release from GitHub, over whatever screen is open (AppUpdates; once a day, never in debug).
                 val update by updates.state.collectAsState()
@@ -193,6 +199,21 @@ class MainActivity : ComponentActivity() {
         // The reader's graph, bridge script and a spare WebView (with Chromium's first start) are prepared once the
         // first frame is up, so the site tap does not pay for them inside its transition.
         window.decorView.post { readerWarmup.schedule(this); updates.checkOnStart() }
+    }
+
+    /**
+     * Status and navigation bar icons for the palette in force: light icons on the dark pages, dark ones on the light
+     * pages (the bars themselves are transparent, edge to edge). The system decides by the phone's own setting, which
+     * is not the app's when the user picked Light or Dark.
+     */
+    @Composable
+    private fun SystemBarIcons(dark: Boolean) {
+        DisposableEffect(dark) {
+            val style = if (dark) SystemBarStyle.dark(android.graphics.Color.TRANSPARENT)
+            else SystemBarStyle.light(android.graphics.Color.TRANSPARENT, android.graphics.Color.TRANSPARENT)
+            enableEdgeToEdge(statusBarStyle = style, navigationBarStyle = style)
+            onDispose {}
+        }
     }
 
     override fun onDestroy() {

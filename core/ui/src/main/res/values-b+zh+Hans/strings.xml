@@ -152,6 +152,10 @@
     <string name="settings_translation_model">翻译模型</string>
     <string name="settings_try">试试翻译</string>
     <string name="settings_theme">主题</string>
+    <string name="settings_mode">模式</string>
+    <string name="mode_light">浅色</string>
+    <string name="mode_dark">深色</string>
+    <string name="mode_system">跟随手机</string>
     <string name="settings_fonts">字体</string>
     <string name="settings_models">模型</string>
     <string name="settings_keys_note">密钥加密保存在此设备上，只会发送给你选择的服务提供商。</string>

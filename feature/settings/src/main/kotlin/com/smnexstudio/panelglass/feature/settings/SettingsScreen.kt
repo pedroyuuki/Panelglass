@@ -105,6 +105,9 @@ import com.smnexstudio.panelglass.core.ui.ValueRow
 
 import com.smnexstudio.panelglass.core.model.AppTheme
 import com.smnexstudio.panelglass.core.ui.LocalAppTheme
+import com.smnexstudio.panelglass.core.ui.LocalDarkTheme
+import com.smnexstudio.panelglass.core.ui.PanelglassColors
+import com.smnexstudio.panelglass.core.ui.colorsFor
 import com.smnexstudio.panelglass.core.ui.themeBackground
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -467,11 +470,13 @@ private fun ThemePreviewCard(
     modifier: Modifier = Modifier,
 ) {
     val currentTheme = LocalAppTheme.current
+    // The card previews the theme in the mode in force, so a user in dark mode sees the dark versions.
+    val c = colorsFor(theme, LocalDarkTheme.current)
     val palette = when (theme) {
-        AppTheme.DEFAULT -> listOf(Color(0xFFFCC336), Color(0xFFF7F5EF), Color(0xFF0A1019), Color(0xFF5BA9C7))
-        AppTheme.PANEL_POP -> listOf(Color(0xFFFFD23F), Color(0xFFFF3B30), Color(0xFF2F6FED), Color(0xFF111318))
-        AppTheme.SOFT_BLOOM -> listOf(Color(0xFFB7A8F0), Color(0xFFA6E3C4), Color(0xFFFFC9B3), Color(0xFF2E2140))
-        AppTheme.PAPER_INK -> listOf(Color(0xFF3A4562), Color(0xFFF7F5F0), Color(0xFF211E1A), Color(0xFF6B6459))
+        AppTheme.DEFAULT -> listOf(c.yellow, c.bg, c.ink, c.skyDeep)
+        AppTheme.PANEL_POP -> listOf(c.yellow, c.tiles[0], c.tiles[1], c.ink)
+        AppTheme.SOFT_BLOOM -> listOf(c.yellow, c.tiles[0], c.tiles[1], c.ink)
+        AppTheme.PAPER_INK -> listOf(c.yellow, c.bg, c.ink, c.inkSoft)
     }
 
     val cardShape = RoundedCornerShape(14.dp)
@@ -496,9 +501,9 @@ private fun ThemePreviewCard(
                 .fillMaxWidth()
                 .height(138.dp)
                 .clip(previewShape)
-                .border(1.dp, if (theme == AppTheme.PANEL_POP) Color(0xFF111318) else Tokens.Border, previewShape),
+                .border(1.dp, if (theme == AppTheme.PANEL_POP) c.outline else Tokens.Border, previewShape),
         ) {
-            MiniThemeScreen(theme = theme)
+            MiniThemeScreen(theme = theme, c = c)
 
             if (selected) {
                 Box(
@@ -508,13 +513,13 @@ private fun ThemePreviewCard(
                         .size(20.dp)
                         .clip(CircleShape)
                         .background(Tokens.Yellow)
-                        .then(if (currentTheme == AppTheme.PANEL_POP) Modifier.border(1.5.dp, Color(0xFF111318), CircleShape) else Modifier),
+                        .then(if (currentTheme == AppTheme.PANEL_POP) Modifier.border(1.5.dp, Tokens.Outline, CircleShape) else Modifier),
                     contentAlignment = Alignment.Center,
                 ) {
                     Icon(
                         Icons.Filled.Check,
                         contentDescription = stringResource(UiR.string.cd_selected),
-                        tint = if (currentTheme == AppTheme.PANEL_POP) Color(0xFF111318) else if (currentTheme == AppTheme.SOFT_BLOOM || currentTheme == AppTheme.PAPER_INK) Color.White else Tokens.Ink,
+                        tint = Tokens.OnYellow,
                         modifier = Modifier.size(13.dp),
                     )
                 }
@@ -570,14 +575,14 @@ private fun ThemePreviewCard(
 }
 
 @Composable
-private fun MiniThemeScreen(theme: AppTheme) {
+private fun MiniThemeScreen(theme: AppTheme, c: PanelglassColors) {
     when (theme) {
         AppTheme.PANEL_POP -> {
             Column(
                 Modifier
                     .fillMaxSize()
                     .drawBehind {
-                        drawRect(Color(0xFFFFF6E9))
+                        drawRect(c.bg)
                         val dotRadiusPx = 1.dp.toPx()
                         val stepPx = 8.dp.toPx()
                         var y = stepPx / 2
@@ -586,7 +591,7 @@ private fun MiniThemeScreen(theme: AppTheme) {
                             val xOffset = if (row % 2 == 1) stepPx / 2 else 0f
                             var x = xOffset
                             while (x < size.width) {
-                                drawCircle(color = Color(0x22111318), radius = dotRadiusPx, center = Offset(x, y))
+                                drawCircle(color = c.ink.copy(alpha = 0.13f), radius = dotRadiusPx, center = Offset(x, y))
                                 x += stepPx
                             }
                             y += stepPx * 0.866f
@@ -600,11 +605,11 @@ private fun MiniThemeScreen(theme: AppTheme) {
                         Modifier
                             .size(13.dp)
                             .clip(RoundedCornerShape(3.dp))
-                            .background(Color(0xFFFFD23F))
-                            .border(1.2.dp, Color(0xFF111318), RoundedCornerShape(3.dp)),
+                            .background(c.yellow)
+                            .border(1.2.dp, c.ink, RoundedCornerShape(3.dp)),
                     )
                     Spacer(Modifier.width(4.dp))
-                    Text("Panelglass", fontFamily = Jakarta, fontWeight = FontWeight.W800, fontSize = 8.5.sp, color = Color(0xFF111318))
+                    Text("Panelglass", fontFamily = Jakarta, fontWeight = FontWeight.W800, fontSize = 8.5.sp, color = c.ink)
                 }
                 Spacer(Modifier.height(5.dp))
                 Box(
@@ -612,19 +617,19 @@ private fun MiniThemeScreen(theme: AppTheme) {
                         .fillMaxWidth()
                         .height(15.dp)
                         .clip(RoundedCornerShape(4.dp))
-                        .background(Color.White)
-                        .border(1.2.dp, Color(0xFF111318), RoundedCornerShape(4.dp))
+                        .background(c.card)
+                        .border(1.2.dp, c.ink, RoundedCornerShape(4.dp))
                         .padding(horizontal = 4.dp),
                     contentAlignment = Alignment.CenterStart,
                 ) {
-                    Box(Modifier.width(26.dp).height(2.5.dp).background(Color(0xFF8C909A), RoundedCornerShape(1.dp)))
+                    Box(Modifier.width(26.dp).height(2.5.dp).background(c.inkFaint, RoundedCornerShape(1.dp)))
                 }
                 Spacer(Modifier.height(5.dp))
                 Box(
                     Modifier
                         .clip(RoundedCornerShape(3.dp))
-                        .background(Color(0xFFFF3B30))
-                        .border(1.2.dp, Color(0xFF111318), RoundedCornerShape(3.dp))
+                        .background(c.tiles[0])
+                        .border(1.2.dp, c.ink, RoundedCornerShape(3.dp))
                         .padding(horizontal = 4.dp, vertical = 1.dp),
                 ) {
                     Text(stringResource(UiR.string.nav_favorites).uppercase(), fontFamily = Jakarta, fontWeight = FontWeight.W800, fontSize = 6.sp, color = Color.White)
@@ -636,14 +641,14 @@ private fun MiniThemeScreen(theme: AppTheme) {
                             .matchParentSize()
                             .offset(x = 2.dp, y = 2.dp)
                             .clip(RoundedCornerShape(4.dp))
-                            .background(Color(0xFF111318)),
+                            .background(c.ink),
                     )
                     Row(
                         Modifier
                             .fillMaxWidth()
                             .clip(RoundedCornerShape(4.dp))
-                            .background(Color.White)
-                            .border(1.2.dp, Color(0xFF111318), RoundedCornerShape(4.dp))
+                            .background(c.card)
+                            .border(1.2.dp, c.ink, RoundedCornerShape(4.dp))
                             .padding(4.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
@@ -651,17 +656,17 @@ private fun MiniThemeScreen(theme: AppTheme) {
                             Modifier
                                 .size(15.dp)
                                 .clip(RoundedCornerShape(3.dp))
-                                .background(Color(0xFFFF3B30))
-                                .border(1.dp, Color(0xFF111318), RoundedCornerShape(3.dp)),
+                                .background(c.tiles[0])
+                                .border(1.dp, c.ink, RoundedCornerShape(3.dp)),
                             contentAlignment = Alignment.Center,
                         ) {
                             Text("R", fontFamily = Jakarta, fontWeight = FontWeight.W800, fontSize = 7.5.sp, color = Color.White)
                         }
                         Spacer(Modifier.width(4.dp))
                         Column(Modifier.weight(1f)) {
-                            Box(Modifier.width(34.dp).height(2.5.dp).background(Color(0xFF111318), RoundedCornerShape(1.dp)))
+                            Box(Modifier.width(34.dp).height(2.5.dp).background(c.ink, RoundedCornerShape(1.dp)))
                             Spacer(Modifier.height(2.dp))
-                            Box(Modifier.width(22.dp).height(2.dp).background(Color(0xFF4A4E58), RoundedCornerShape(1.dp)))
+                            Box(Modifier.width(22.dp).height(2.dp).background(c.inkSoft, RoundedCornerShape(1.dp)))
                         }
                     }
                 }
@@ -670,16 +675,16 @@ private fun MiniThemeScreen(theme: AppTheme) {
                     Modifier
                         .fillMaxWidth()
                         .height(16.dp)
-                        .background(Color(0xFFFFF6E9))
-                        .border(width = 1.2.dp, color = Color(0xFF111318)),
+                        .background(c.bg)
+                        .border(width = 1.2.dp, color = c.ink),
                     contentAlignment = Alignment.Center,
                 ) {
                     Box(
                         Modifier
                             .size(width = 22.dp, height = 10.dp)
                             .clip(RoundedCornerShape(3.dp))
-                            .background(Color(0xFFFFD23F))
-                            .border(1.dp, Color(0xFF111318), RoundedCornerShape(3.dp)),
+                            .background(c.yellow)
+                            .border(1.dp, c.ink, RoundedCornerShape(3.dp)),
                     )
                 }
             }
@@ -689,9 +694,9 @@ private fun MiniThemeScreen(theme: AppTheme) {
                 Modifier
                     .fillMaxSize()
                     .drawBehind {
-                        drawRect(Color(0xFFFBF6FF))
+                        drawRect(c.bg)
                         val glow = Brush.radialGradient(
-                            colors = listOf(Color(0x35E2D4FB), Color(0x20FFD8C9), Color.Transparent),
+                            colors = if (c.dark) listOf(Color(0x33B7A8F0), Color(0x14FFB8A0), Color.Transparent) else listOf(Color(0x35E2D4FB), Color(0x20FFD8C9), Color.Transparent),
                             center = Offset(size.width * 0.85f, 0f),
                             radius = size.width,
                         )
@@ -700,9 +705,9 @@ private fun MiniThemeScreen(theme: AppTheme) {
                     .padding(horizontal = 7.dp, vertical = 6.dp),
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Box(Modifier.size(11.dp).clip(CircleShape).background(Color(0xFFB7A8F0)))
+                    Box(Modifier.size(11.dp).clip(CircleShape).background(c.yellow))
                     Spacer(Modifier.width(4.dp))
-                    Text("Panelglass", fontFamily = Jakarta, fontWeight = FontWeight.W700, fontSize = 8.5.sp, color = Color(0xFF2E2140))
+                    Text("Panelglass", fontFamily = Jakarta, fontWeight = FontWeight.W700, fontSize = 8.5.sp, color = c.ink)
                 }
                 Spacer(Modifier.height(5.dp))
                 Box(
@@ -710,26 +715,26 @@ private fun MiniThemeScreen(theme: AppTheme) {
                         .fillMaxWidth()
                         .height(15.dp)
                         .clip(RoundedCornerShape(8.dp))
-                        .background(Color.White)
-                        .border(1.dp, Color(0xFFEFE7FB), RoundedCornerShape(8.dp))
+                        .background(c.card)
+                        .border(1.dp, c.border, RoundedCornerShape(8.dp))
                         .padding(horizontal = 4.dp),
                     contentAlignment = Alignment.CenterStart,
                 ) {
-                    Box(Modifier.width(30.dp).height(2.5.dp).background(Color(0xFFD6CEE8), RoundedCornerShape(1.dp)))
+                    Box(Modifier.width(30.dp).height(2.5.dp).background(c.inkFaint, RoundedCornerShape(1.dp)))
                 }
                 Spacer(Modifier.height(5.dp))
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Box(Modifier.size(4.dp).clip(CircleShape).background(Color(0xFFB7A8F0)))
+                    Box(Modifier.size(4.dp).clip(CircleShape).background(c.yellow))
                     Spacer(Modifier.width(3.dp))
-                    Text(stringResource(UiR.string.nav_favorites), fontFamily = Jakarta, fontWeight = FontWeight.W700, fontSize = 6.5.sp, color = Color(0xFFB7A8F0))
+                    Text(stringResource(UiR.string.nav_favorites), fontFamily = Jakarta, fontWeight = FontWeight.W700, fontSize = 6.5.sp, color = c.yellow)
                 }
                 Spacer(Modifier.height(4.dp))
                 Row(
                     Modifier
                         .fillMaxWidth()
                         .clip(RoundedCornerShape(8.dp))
-                        .background(Color.White)
-                        .border(1.dp, Color(0xFFEFE7FB), RoundedCornerShape(8.dp))
+                        .background(c.card)
+                        .border(1.dp, c.border, RoundedCornerShape(8.dp))
                         .padding(4.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
@@ -737,16 +742,16 @@ private fun MiniThemeScreen(theme: AppTheme) {
                         Modifier
                             .size(15.dp)
                             .clip(RoundedCornerShape(5.dp))
-                            .background(Color(0xFFA6E3C4)),
+                            .background(c.tiles[0]),
                         contentAlignment = Alignment.Center,
                     ) {
-                        Text("R", fontFamily = Jakarta, fontWeight = FontWeight.W800, fontSize = 7.5.sp, color = Color(0xFF2E2140))
+                        Text("R", fontFamily = Jakarta, fontWeight = FontWeight.W800, fontSize = 7.5.sp, color = c.ink)
                     }
                     Spacer(Modifier.width(4.dp))
                     Column(Modifier.weight(1f)) {
-                        Box(Modifier.width(34.dp).height(2.5.dp).background(Color(0xFF2E2140), RoundedCornerShape(1.dp)))
+                        Box(Modifier.width(34.dp).height(2.5.dp).background(c.ink, RoundedCornerShape(1.dp)))
                         Spacer(Modifier.height(2.dp))
-                        Box(Modifier.width(20.dp).height(2.dp).background(Color(0xFF7B6E93), RoundedCornerShape(1.dp)))
+                        Box(Modifier.width(20.dp).height(2.dp).background(c.inkSoft, RoundedCornerShape(1.dp)))
                     }
                 }
                 Spacer(Modifier.weight(1f))
@@ -756,11 +761,11 @@ private fun MiniThemeScreen(theme: AppTheme) {
                             .width(52.dp)
                             .height(15.dp)
                             .clip(RoundedCornerShape(8.dp))
-                            .background(Color.White)
-                            .border(1.dp, Color(0xFFEFE7FB), RoundedCornerShape(8.dp)),
+                            .background(c.card)
+                            .border(1.dp, c.border, RoundedCornerShape(8.dp)),
                         contentAlignment = Alignment.Center,
                     ) {
-                        Box(Modifier.size(10.dp).clip(CircleShape).background(Color(0xFFB7A8F0)))
+                        Box(Modifier.size(10.dp).clip(CircleShape).background(c.yellow))
                     }
                 }
             }
@@ -769,37 +774,37 @@ private fun MiniThemeScreen(theme: AppTheme) {
             Column(
                 Modifier
                     .fillMaxSize()
-                    .background(Color(0xFFF7F5F0))
+                    .background(c.bg)
                     .padding(horizontal = 7.dp, vertical = 6.dp),
             ) {
-                Text("Panelglass", fontFamily = FontFamily.Serif, fontWeight = FontWeight.W800, fontSize = 9.5.sp, color = Color(0xFF211E1A))
-                Text(stringResource(UiR.string.library_subtitle), fontFamily = Jakarta, fontSize = 5.5.sp, color = Color(0xFFA39C8E))
+                Text("Panelglass", fontFamily = FontFamily.Serif, fontWeight = FontWeight.W800, fontSize = 9.5.sp, color = c.ink)
+                Text(stringResource(UiR.string.library_subtitle), fontFamily = Jakarta, fontSize = 5.5.sp, color = c.inkFaint)
                 Spacer(Modifier.height(4.dp))
                 Column(Modifier.fillMaxWidth()) {
-                    Box(Modifier.width(32.dp).height(2.5.dp).background(Color(0xFFA39C8E), RoundedCornerShape(1.dp)))
+                    Box(Modifier.width(32.dp).height(2.5.dp).background(c.inkFaint, RoundedCornerShape(1.dp)))
                     Spacer(Modifier.height(3.dp))
-                    HorizontalDivider(thickness = 1.dp, color = Color(0xFFE4DFD3))
+                    HorizontalDivider(thickness = 1.dp, color = c.border)
                 }
                 Spacer(Modifier.height(4.dp))
-                Text(stringResource(UiR.string.nav_favorites), fontFamily = FontFamily.Serif, fontStyle = FontStyle.Italic, fontSize = 6.5.sp, color = Color(0xFF6B6459))
+                Text(stringResource(UiR.string.nav_favorites), fontFamily = FontFamily.Serif, fontStyle = FontStyle.Italic, fontSize = 6.5.sp, color = c.inkSoft)
                 Spacer(Modifier.height(3.dp))
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) {
-                        Box(Modifier.width(36.dp).height(2.5.dp).background(Color(0xFF211E1A), RoundedCornerShape(1.dp)))
+                        Box(Modifier.width(36.dp).height(2.5.dp).background(c.ink, RoundedCornerShape(1.dp)))
                         Spacer(Modifier.height(2.dp))
-                        Box(Modifier.width(24.dp).height(2.dp).background(Color(0xFF6B6459), RoundedCornerShape(1.dp)))
+                        Box(Modifier.width(24.dp).height(2.dp).background(c.inkSoft, RoundedCornerShape(1.dp)))
                     }
-                    Box(Modifier.size(4.dp).clip(CircleShape).background(Color(0xFF3A4562)))
+                    Box(Modifier.size(4.dp).clip(CircleShape).background(c.yellow))
                 }
                 Spacer(Modifier.height(3.dp))
-                HorizontalDivider(thickness = 1.dp, color = Color(0xFFE4DFD3))
+                HorizontalDivider(thickness = 1.dp, color = c.border)
                 Spacer(Modifier.weight(1f))
                 Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
-                    HorizontalDivider(thickness = 1.dp, color = Color(0xFFE4DFD3))
+                    HorizontalDivider(thickness = 1.dp, color = c.border)
                     Spacer(Modifier.height(2.dp))
-                    Text(stringResource(UiR.string.nav_sites), fontFamily = FontFamily.Serif, fontSize = 6.sp, fontWeight = FontWeight.W700, color = Color(0xFF211E1A))
+                    Text(stringResource(UiR.string.nav_sites), fontFamily = FontFamily.Serif, fontSize = 6.sp, fontWeight = FontWeight.W700, color = c.ink)
                     Spacer(Modifier.height(1.dp))
-                    Box(Modifier.width(13.dp).height(1.5.dp).background(Color(0xFF3A4562)))
+                    Box(Modifier.width(13.dp).height(1.5.dp).background(c.yellow))
                 }
             }
         }
@@ -807,13 +812,13 @@ private fun MiniThemeScreen(theme: AppTheme) {
             Column(
                 Modifier
                     .fillMaxSize()
-                    .background(Color(0xFFF7F5EF))
+                    .background(c.bg)
                     .padding(horizontal = 7.dp, vertical = 6.dp),
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Box(Modifier.size(11.dp).clip(RoundedCornerShape(3.dp)).background(Color(0xFFFCC336)))
+                    Box(Modifier.size(11.dp).clip(RoundedCornerShape(3.dp)).background(c.yellow))
                     Spacer(Modifier.width(4.dp))
-                    Text("Panelglass", fontFamily = Jakarta, fontWeight = FontWeight.W800, fontSize = 8.5.sp, color = Color(0xFF0A1019))
+                    Text("Panelglass", fontFamily = Jakarta, fontWeight = FontWeight.W800, fontSize = 8.5.sp, color = c.ink)
                 }
                 Spacer(Modifier.height(5.dp))
                 Box(
@@ -821,22 +826,22 @@ private fun MiniThemeScreen(theme: AppTheme) {
                         .fillMaxWidth()
                         .height(15.dp)
                         .clip(RoundedCornerShape(8.dp))
-                        .background(Color.White)
-                        .border(1.dp, Color(0xFFEAE6DA), RoundedCornerShape(8.dp))
+                        .background(c.card)
+                        .border(1.dp, c.border, RoundedCornerShape(8.dp))
                         .padding(horizontal = 4.dp),
                     contentAlignment = Alignment.CenterStart,
                 ) {
-                    Box(Modifier.width(30.dp).height(2.5.dp).background(Color(0xFF9AA2AD), RoundedCornerShape(1.dp)))
+                    Box(Modifier.width(30.dp).height(2.5.dp).background(c.inkFaint, RoundedCornerShape(1.dp)))
                 }
                 Spacer(Modifier.height(5.dp))
-                Text(stringResource(UiR.string.nav_favorites).uppercase(), fontFamily = Jakarta, fontWeight = FontWeight.W700, fontSize = 6.sp, color = Color(0xFF9AA2AD))
+                Text(stringResource(UiR.string.nav_favorites).uppercase(), fontFamily = Jakarta, fontWeight = FontWeight.W700, fontSize = 6.sp, color = c.inkFaint)
                 Spacer(Modifier.height(3.dp))
                 Row(
                     Modifier
                         .fillMaxWidth()
                         .clip(RoundedCornerShape(6.dp))
-                        .background(Color.White)
-                        .border(1.dp, Color(0xFFEAE6DA), RoundedCornerShape(6.dp))
+                        .background(c.card)
+                        .border(1.dp, c.border, RoundedCornerShape(6.dp))
                         .padding(4.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
@@ -844,16 +849,16 @@ private fun MiniThemeScreen(theme: AppTheme) {
                         Modifier
                             .size(15.dp)
                             .clip(RoundedCornerShape(4.dp))
-                            .background(Color(0xFFFFE9B8)),
+                            .background(c.tiles[0]),
                         contentAlignment = Alignment.Center,
                     ) {
-                        Text("R", fontFamily = Jakarta, fontWeight = FontWeight.W800, fontSize = 7.5.sp, color = Color(0xFF0A1019))
+                        Text("R", fontFamily = Jakarta, fontWeight = FontWeight.W800, fontSize = 7.5.sp, color = c.ink)
                     }
                     Spacer(Modifier.width(4.dp))
                     Column(Modifier.weight(1f)) {
-                        Box(Modifier.width(34.dp).height(2.5.dp).background(Color(0xFF0A1019), RoundedCornerShape(1.dp)))
+                        Box(Modifier.width(34.dp).height(2.5.dp).background(c.ink, RoundedCornerShape(1.dp)))
                         Spacer(Modifier.height(2.dp))
-                        Box(Modifier.width(20.dp).height(2.dp).background(Color(0xFF5B6472), RoundedCornerShape(1.dp)))
+                        Box(Modifier.width(20.dp).height(2.dp).background(c.inkSoft, RoundedCornerShape(1.dp)))
                     }
                 }
                 Spacer(Modifier.weight(1f))
@@ -861,11 +866,11 @@ private fun MiniThemeScreen(theme: AppTheme) {
                     Modifier
                         .fillMaxWidth()
                         .height(16.dp)
-                        .background(Color.White)
-                        .border(width = 1.dp, color = Color(0xFFEAE6DA)),
+                        .background(c.card)
+                        .border(width = 1.dp, color = c.border),
                     contentAlignment = Alignment.Center,
                 ) {
-                    Box(Modifier.size(width = 18.dp, height = 8.dp).clip(RoundedCornerShape(4.dp)).background(Color(0xFFFCC336)))
+                    Box(Modifier.size(width = 18.dp, height = 8.dp).clip(RoundedCornerShape(4.dp)).background(c.yellow))
                 }
             }
         }

@@ -152,6 +152,10 @@
     <string name="settings_translation_model">โมเดลการแปล</string>
     <string name="settings_try">ลองแปล</string>
     <string name="settings_theme">ธีม</string>
+    <string name="settings_mode">โหมด</string>
+    <string name="mode_light">สว่าง</string>
+    <string name="mode_dark">มืด</string>
+    <string name="mode_system">ตามโทรศัพท์</string>
     <string name="settings_fonts">แบบอักษร</string>
     <string name="settings_models">โมเดล</string>
     <string name="settings_keys_note">คีย์จะถูกเข้ารหัสไว้ในอุปกรณ์นี้ และจะส่งไปยังผู้ให้บริการที่คุณเลือกเท่านั้น</string>

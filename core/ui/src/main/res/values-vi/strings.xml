@@ -152,6 +152,10 @@
     <string name="settings_translation_model">Mô hình dịch</string>
     <string name="settings_try">Thử dịch</string>
     <string name="settings_theme">Giao diện</string>
+    <string name="settings_mode">Chế độ</string>
+    <string name="mode_light">Sáng</string>
+    <string name="mode_dark">Tối</string>
+    <string name="mode_system">Theo điện thoại</string>
     <string name="settings_fonts">Phông chữ</string>
     <string name="settings_models">Mô hình</string>
     <string name="settings_keys_note">Khóa được mã hóa trên thiết bị này và chỉ được gửi tới nhà cung cấp bạn đã chọn.</string>

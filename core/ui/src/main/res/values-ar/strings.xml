@@ -172,6 +172,10 @@
     <string name="settings_translation_model">نموذج الترجمة</string>
     <string name="settings_try">جرّب الترجمة</string>
     <string name="settings_theme">المظهر</string>
+    <string name="settings_mode">الوضع</string>
+    <string name="mode_light">فاتح</string>
+    <string name="mode_dark">داكن</string>
+    <string name="mode_system">اتباع الهاتف</string>
     <string name="settings_fonts">الخطوط</string>
     <string name="settings_models">النماذج</string>
     <string name="settings_keys_note">تُشفَّر المفاتيح على هذا الجهاز ولا تُرسَل إلا إلى مقدّم الخدمة الذي اخترته.</string>

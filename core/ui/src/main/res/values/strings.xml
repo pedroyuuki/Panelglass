@@ -181,6 +181,10 @@
     <string name="settings_translation_model">Translation model</string>
     <string name="settings_try">Try a translation</string>
     <string name="settings_theme">Theme</string>
+    <string name="settings_mode">Mode</string>
+    <string name="mode_light">Light</string>
+    <string name="mode_dark">Dark</string>
+    <string name="mode_system">Follow the phone</string>
     <string name="settings_fonts">Fonts</string>
     <string name="settings_models">Models</string>
     <string name="settings_keys_note">Keys are encrypted on this device and never leave it except to the provider you chose.</string>

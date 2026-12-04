@@ -152,6 +152,10 @@
     <string name="settings_translation_model">翻訳モデル</string>
     <string name="settings_try">翻訳を試す</string>
     <string name="settings_theme">テーマ</string>
+    <string name="settings_mode">モード</string>
+    <string name="mode_light">ライト</string>
+    <string name="mode_dark">ダーク</string>
+    <string name="mode_system">端末の設定に合わせる</string>
     <string name="settings_fonts">フォント</string>
     <string name="settings_models">モデル</string>
     <string name="settings_keys_note">キーはこの端末に暗号化して保存され、選んだプロバイダ以外に送信されることはありません。</string>

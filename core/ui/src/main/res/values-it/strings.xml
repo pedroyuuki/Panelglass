@@ -156,6 +156,10 @@
     <string name="settings_translation_model">Modello di traduzione</string>
     <string name="settings_try">Prova una traduzione</string>
     <string name="settings_theme">Tema</string>
+    <string name="settings_mode">Modalità</string>
+    <string name="mode_light">Chiaro</string>
+    <string name="mode_dark">Scuro</string>
+    <string name="mode_system">Segui il telefono</string>
     <string name="settings_fonts">Caratteri</string>
     <string name="settings_models">Modelli</string>
     <string name="settings_keys_note">Le chiavi sono crittografate su questo dispositivo e vengono inviate solo al fornitore che hai scelto.</string>

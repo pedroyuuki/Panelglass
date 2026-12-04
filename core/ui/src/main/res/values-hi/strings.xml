@@ -156,6 +156,10 @@
     <string name="settings_translation_model">अनुवाद मॉडल</string>
     <string name="settings_try">अनुवाद आज़माएं</string>
     <string name="settings_theme">थीम</string>
+    <string name="settings_mode">मोड</string>
+    <string name="mode_light">लाइट</string>
+    <string name="mode_dark">डार्क</string>
+    <string name="mode_system">फ़ोन के अनुसार</string>
     <string name="settings_fonts">फ़ॉन्ट</string>
     <string name="settings_models">मॉडल</string>
     <string name="settings_keys_note">कुंजियां इस डिवाइस पर एन्क्रिप्ट की जाती हैं और सिर्फ़ आपकी चुनी हुई सेवा देने वाली कंपनी को भेजी जाती हैं।</string>

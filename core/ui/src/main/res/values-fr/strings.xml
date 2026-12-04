@@ -156,6 +156,10 @@
     <string name="settings_translation_model">Modèle de traduction</string>
     <string name="settings_try">Essayer une traduction</string>
     <string name="settings_theme">Thème</string>
+    <string name="settings_mode">Mode</string>
+    <string name="mode_light">Clair</string>
+    <string name="mode_dark">Sombre</string>
+    <string name="mode_system">Suivre le téléphone</string>
     <string name="settings_fonts">Polices</string>
     <string name="settings_models">Modèles</string>
     <string name="settings_keys_note">Les clés sont chiffrées sur cet appareil et ne le quittent que pour le fournisseur que vous avez choisi.</string>

@@ -156,6 +156,10 @@
     <string name="settings_translation_model">Übersetzungsmodell</string>
     <string name="settings_try">Übersetzung ausprobieren</string>
     <string name="settings_theme">Design</string>
+    <string name="settings_mode">Modus</string>
+    <string name="mode_light">Hell</string>
+    <string name="mode_dark">Dunkel</string>
+    <string name="mode_system">Wie das Telefon</string>
     <string name="settings_fonts">Schriften</string>
     <string name="settings_models">Modelle</string>
     <string name="settings_keys_note">Schlüssel werden verschlüsselt auf diesem Gerät gespeichert und nur an den gewählten Anbieter gesendet.</string>

@@ -152,6 +152,10 @@
     <string name="settings_translation_model">Model terjemahan</string>
     <string name="settings_try">Coba terjemahan</string>
     <string name="settings_theme">Tema</string>
+    <string name="settings_mode">Mode</string>
+    <string name="mode_light">Terang</string>
+    <string name="mode_dark">Gelap</string>
+    <string name="mode_system">Ikuti ponsel</string>
     <string name="settings_fonts">Font</string>
     <string name="settings_models">Model</string>
     <string name="settings_keys_note">Kunci dienkripsi di perangkat ini dan hanya dikirim ke penyedia yang Anda pilih.</string>
