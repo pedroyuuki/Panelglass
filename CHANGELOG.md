@@ -11,11 +11,12 @@ workflow publishes the version's section as the GitHub Release notes.
 
 - **A Favorites tab.** The sites you starred are one tap away in their own tab, the one you read most recently first.
 - **Continue where you stopped.** The reader remembers the chapter and the spot you reached on each site opened from the library, and takes you back there (the image you were on, or the same distance down the page) with a short "Continuing where you left off" note.
+- **Backups carry the new data.** A backup now also holds your folders, each site's translation model and where you stopped reading.
 - **Folders for your sites.** Group sites in folders: hold a site to lift it and drop it on a folder (or on "Remove from folder" when inside one), or use "Folder" in the site settings. Hold a folder to rename or delete it; the search looks inside every folder.
 
 ### Changed
 
-- **Sites open directly.** Tapping a site no longer asks for the languages; it opens where you stopped reading. Each site card has a star (favorite) and a gear that opens the site's settings, where you can also pick a translation engine and model for that site and restart reading from the beginning. Favorites are no longer a separate "Pinned" section.
+- **Sites open directly.** Tapping a site no longer asks for the languages; it opens where you stopped reading. Each site card has a star (favorite) and a gear that opens the site's settings, where you can also pick a translation engine and model for that site and restart reading from the beginning. Favorites are no longer a separate "Pinned" section: a site you had pinned is now a favorite.
 
 ## [0.7.0] - 2026-11-23
 

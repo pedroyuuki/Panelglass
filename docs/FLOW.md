@@ -49,6 +49,9 @@ sequenceDiagram
     User->>VM: Press Stop
 ```
 
+### Reading Position Restore & Progress Saves
+A site opened from the library with a saved spot is restored once, after the first page finish: the reader waits for the saved image key (`__mt.findAnchor`) and scrolls to it plus the saved offset, or to the same fraction of the page when the key is unknown. The wait has a 10 s deadline, a touch on the page cancels it, and a 20 s safety limit applies to the page itself; a redirect to another page stops it. Translate-on-open is held until the restore ends, so the top of the page is not translated for nothing, and nothing is saved while it runs (that would overwrite the saved spot with the top of the page). A short "Continuing where you left off" note tells the user it happened. Afterwards the spot (`__mt.readingSpot()`) is saved when scrolling settles (450 ms), and once more when the reader is left or goes to the background; a repeated page finish for the same page never resets it.
+
 ### Session Triggers
 A new viewport capture is triggered by:
 1. **Settled Scroll:** 450 ms of touch inactivity after moving at least 20% of a screen.

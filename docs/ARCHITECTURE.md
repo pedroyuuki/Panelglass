@@ -223,6 +223,9 @@ flowchart LR
 | **Qwen 2.5 1.5B** | `QWEN15_LOCAL` | On-Device (LiteRT-LM) | **No:** Text-only |
 | **Gemma 4 E2B** | `GEMMA4_LOCAL` | On-Device (LiteRT-LM, 8 GB+ RAM) | **No:** Text-only |
 
+### Per-Site Engine & Model
+A site card can carry its own engine and model. The value flows `Site.model` → `TranslateConfig.model` → `TranslateRequest.model` → the engines, which use it instead of the global model when it is not empty; `SettingsResolve` picks the site's value over the global one. `PatchCache` appends `|m:<model>` to the key when a model is set, so two models never share patches. Models are never downloaded or chosen silently: an engine still fails with a typed `EngineFailure` rather than falling back.
+
 ### Custom AI Endpoint Guardrails
 - **HTTPS Enforcement:** Only secure HTTPS addresses are accepted.
 - **Address Sanitization:** Pasted `.../chat/completions` paths are stripped to the base hostname; requests are formatted strictly as `<base>/chat/completions`.
@@ -238,7 +241,8 @@ flowchart LR
 
 | Data Entity | Storage Mechanism | Schema / Retention Notes |
 |---|---|---|
-| **Sites & History** | Room (`PanelglassDb`, v5) | Last 15 history entries; automatic migration rules |
+| **Sites & History** | Room (`PanelglassDb`, v6) | Last 15 history entries; `sites` also holds the favorite flag, folder id, per-site model and reading progress (chapter address and title, image key, offset, scroll fraction); `MIGRATION_5_6` adds those columns, keeps every site and turns a pinned site into a favorite |
+| **Folders** | Room (`FolderDao`, table `folders`, v6) | One level of site folders (name and sort order); a site points to its folder by id |
 | **Glossary & Pronouns** | Room (`GlossaryDao`) | Scoped by series; max 60 chars per term |
 | **Series Context Notes** | Room (`SeriesNotesDao`) | Scoped by series; max 500 chars |
 | **App Settings** | Jetpack DataStore | Keyed preferences, update flags, export choices |
@@ -246,8 +250,11 @@ flowchart LR
 | **Patch Bitmaps** | `PatchCache` (Disk LRU) | Keyed by image hash, engine, font, and notes digest |
 | **Model Weights** | App-specific external storage | Pinned commit downloads verified via SHA-256 |
 
+### Reading Position & the Bridge
+The reader remembers where each library site was being read through two read-only calls on the injected `__mt` helper: `__mt.readingSpot()` returns the image at the top of the viewport (its key, the offset into it and the scroll fraction) and `__mt.findAnchor(key)` returns that image's top in page CSS pixels, or null while it is not there yet. Both only read the DOM and layout; they change nothing on the page and download no image, so the principle that comic images are never fetched still holds. The page still gets no JavaScript interface (NFR-6).
+
 ### Backup & Restore Architecture (`AppBackup.kt`)
-Panelglass includes zero automated cloud syncing. Instead, users can export and restore their data manually:
+Panelglass includes zero automated cloud syncing. A backup also carries folders, each site's model and its reading progress. Instead, users can export and restore their data manually:
 - **Export:** Saves saved sites, series glossaries, pronouns, and translation notes to a user-selected JSON file via `CreateDocument` (no storage permissions required).
 - **Validation:** On import (`OpenDocument`), files are strictly verified for schema format, version compatibility, and size limits before parsing.
 - **Safe Transactional Merge:** Restoring runs in a single Room transaction: a site with the same address, or a glossary term or series note with the same series and source, is updated; everything else is added; nothing is deleted. Addresses go through `WebUrl.https` and every text is capped as on save. API keys and other settings are never part of a backup.
@@ -288,7 +295,7 @@ Every pipeline stage is monitored by a **50-second watchdog timer** in the reade
 
 | Test Suite | Execution Command | Scope |
 |---|---|---|
-| **JVM Unit Tests** | `./gradlew testDebugUnitTest :core:model:test` | All 879 JVM unit tests across all modules (MockWebServer, Robolectric). |
+| **JVM Unit Tests** | `./gradlew testDebugUnitTest :core:model:test` | All 917 JVM unit tests across all modules (MockWebServer, Robolectric). |
 | **Coverage Report** | `./gradlew jacocoUnitTestReport` | Line and branch coverage via JaCoCo. |
 | **Secure KeyStore Test** | `./gradlew :core:data:connectedDebugAndroidTest` | Real Android Keystore AES-GCM round-trip on hardware. |
 | **Pipeline Device Test**| `./gradlew :core:pipeline:connectedDebugAndroidTest` | End-to-end screen capture, detection, and rendering on device. |

@@ -13,16 +13,16 @@ For architectural components under test, see [ARCHITECTURE.md](ARCHITECTURE.md).
 - [CI Reporting & Pull Request Integration](#ci-reporting--pull-request-integration)
 - [Test Harness Architecture & Seams](#test-harness-architecture--seams)
 - [Unit Test Catalog by Module](#unit-test-catalog-by-module)
-  - [core:model (73 tests)](#coremodel-73-tests)
-  - [core:data (100 tests)](#coredata-100-tests)
+  - [core:model (79 tests)](#coremodel-79-tests)
+  - [core:data (108 tests)](#coredata-108-tests)
   - [core:engine (151 tests)](#coreengine-151-tests)
   - [core:ocr (45 tests)](#coreocr-45-tests)
   - [core:render (62 tests)](#corerender-62-tests)
   - [core:pipeline (27 tests)](#corepipeline-27-tests)
-  - [feature:browser (67 tests)](#featurebrowser-67-tests)
+  - [feature:browser (83 tests)](#featurebrowser-83-tests)
   - [feature:studio (241 tests)](#featurestudio-241-tests)
   - [feature:settings (58 tests)](#featuresettings-58-tests)
-  - [feature:library (16 tests)](#featurelibrary-16-tests)
+  - [feature:library (24 tests)](#featurelibrary-24-tests)
   - [app (21 tests)](#app-21-tests)
   - [core:ui (18 tests)](#coreui-18-tests)
 - [Instrumented Device Tests](#instrumented-device-tests)
@@ -37,7 +37,7 @@ For architectural components under test, see [ARCHITECTURE.md](ARCHITECTURE.md).
 
 ```
 ┌────────────────────────────────────────────────────────────────────────┐
-│  TOTAL JVM UNIT TESTS: 879 tests across 118 test classes (all passing) │
+│  TOTAL JVM UNIT TESTS: 917 tests across 126 test classes (all passing) │
 │  INSTRUMENTED TESTS:   2 on-device hardware tests                      │
 │  CODE COVERAGE (from the last 690-test run, not yet re-measured):      │
 │  56.9% Line / 41.7% Branch; logic 66.9%, Compose UI 41.8%              │
@@ -93,7 +93,7 @@ Panelglass adheres to strict testing constraints to keep unit tests deterministi
 
 ## Unit Test Catalog by Module
 
-### core:model (73 tests)
+### core:model (79 tests)
 | Test Class | Tests | Scope & Key Behaviors Verified |
 |---|---|---|
 | `BubbleFontTest` | 4 | Font identifier serialization; migration of legacy font names; Studio catalog ID mapping. |
@@ -108,15 +108,18 @@ Panelglass adheres to strict testing constraints to keep unit tests deterministi
 | `CustomProviderTest` | 6 | Custom AI provider presets; host extraction; preservation of custom paths. |
 | `CustomEndpointTest` | 18 | Custom endpoint normalization; strips `/chat/completions`; rejects insecure or credentialed URLs. |
 | `ModelSizeHintTest` | 3 | Parses small-model parameter hints (e.g. `1.5B`, `0.5B`) from model identifiers. |
+| `SettingsResolveTest` | 6 | Per-site engine and model take precedence over the global settings. |
 
-### core:data (100 tests)
+### core:data (108 tests)
 | Test Class | Tests | Scope & Key Behaviors Verified |
 |---|---|---|
 | `AppBackupTest` | 9 | Full JSON backup and restore round-trip; safe merging (updates matches, inserts new, deletes nothing); schema validation and size bounds. |
 | `Migration3To4Test` | 2 | Database migration from v3 to v4: preserves sites, history, glossary; drops legacy OCR caches. |
 | `Migration4To5Test` | 2 | Database migration from v4 to v5: adds pronoun fields to glossary entries; creates series notes table. |
+| `Migration5To6Test` | 2 | Database migration from v5 to v6: adds favorite, folder, model and progress columns and the `folders` table; pinned sites become favorites. |
 | `RetiredSfxModeTest` | 3 | Backward-compatibility migration of retired Gloss/Overlay SFX modes to Replace mode. |
 | `StudioDaoTest` | 14 | Room operations for Studio library: chapter numbering, page reordering, cascade deletion of image files, orphan sweeps. |
+| `SiteDaoProgressTest` | 6 | Reading progress writes, favorites and folder assignment on the sites table. |
 | `PatchCacheTest` | 5 | Disk LRU cache round-trip; cache eviction under byte budgets; corrupted file recovery. |
 | `ReleaseInfoTest` | 11 | GitHub release JSON parser; draft/prerelease filtering; SHA-256 asset verification; path traversal protection. |
 | `AppUpdatesTest` | 20 | Update lifecycle against local server; update dialog states; APK checksum verification; daily cadence limits. |
@@ -185,13 +188,16 @@ Panelglass adheres to strict testing constraints to keep unit tests deterministi
 | `TileDetectionTest` | 8 | Overlapping tile plan for tall webtoon strips and merging of boxes seen in two tiles. |
 | `SeriesResolverTest` | 2 | Series glossary and notes merged and hashed into the cache key before lookup. |
 
-### feature:browser (67 tests)
+### feature:browser (83 tests)
 | Test Class | Tests | Scope & Key Behaviors Verified |
 |---|---|---|
 | `BlockListTest` | 11 | Parses AdBlock and hosts formats; verifies exact host and subdomain blocking rules. |
 | `PageScanPlanTest` | 17 | Whole-page scan planner: 70% step sizing; 96 MB patch cache memory budget; edge cases. |
 | `PatchAnchorTest` | 8 | Pins patches to underlying DOM image keys; maintains alignment during zoom and scroll. |
 | `SessionLanguagesTest` | 4 | Session language resolution: site overrides vs. DOM auto-detection vs. intent extras. |
+| `SiteEngineChoiceTest` | 2 | Binding the engine when a model is picked for a site under the default engine. |
+| `ReadingRestoreTest` | 11 | Restore after the first page finish: anchor wait, 10 s deadline, fraction fallback, cancel on touch. |
+| `ProgressTargetTest` | 3 | Which site a reading position is saved to (opened card vs. address match). |
 | `SeriesMemoryTest` | 2 | Scoped series glossary updates; ensures writes commit before viewport retranslates. |
 | `ContentChangeTest` | 4 | Detects page turns in non-scrolling readers via luminance thumbnail delta comparison. |
 | `SameSiteTest` | 3 | Validates same-site popup rules using public suffix lists. |
@@ -240,10 +246,12 @@ Panelglass adheres to strict testing constraints to keep unit tests deterministi
 | `SettingsSearchTest` | 4 | In-app settings search indexing and fuzzy query matching. |
 | `EnginePickerTest` | 5 | UI test for the engine selection dialog and API key entry prompts. |
 
-### feature:library (16 tests)
+### feature:library (24 tests)
 | Test Class | Tests | Scope & Key Behaviors Verified |
 |---|---|---|
 | `LibraryScreenTest` | 11 | Saved sites and history screens; site creation dialog; TalkBack accessibility. |
+| `DragToFolderTest` | 4 | Hold-and-drag of a site card onto a folder or "Remove from folder". |
+| `FavoritesScreenTest` | 4 | Favorites tab: starred sites, most recently read first. |
 | `LibraryViewModelTest` | 5 | Site persistence: auto-prepends HTTPS; pins bookmarks; tracks visit timestamps. |
 
 ### app (21 tests)
