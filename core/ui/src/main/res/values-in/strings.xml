@@ -47,7 +47,6 @@
 
     <string name="library_subtitle">Daftar bacaan Anda</string>
     <string name="library_search">Cari situs atau masukkan URL</string>
-    <string name="library_pinned">Disematkan</string>
     <string name="library_all_sites">Semua situs</string>
     <string name="library_add_site_row">+ Tambah situs</string>
     <string name="library_empty">Belum ada situs. Tambahkan situs komik yang Anda baca; Panelglass tidak pernah menyertakan daftar bawaan.</string>

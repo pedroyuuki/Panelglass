@@ -47,7 +47,6 @@
 
     <string name="library_subtitle">你的阅读列表</string>
     <string name="library_search">搜索网站或输入网址</string>
-    <string name="library_pinned">已置顶</string>
     <string name="library_all_sites">所有网站</string>
     <string name="library_add_site_row">+ 添加网站</string>
     <string name="library_empty">还没有网站。添加你常看的漫画网站；Panelglass 不附带任何默认网站列表。</string>

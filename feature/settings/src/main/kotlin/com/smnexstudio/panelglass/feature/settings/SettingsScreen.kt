@@ -627,7 +627,7 @@ private fun MiniThemeScreen(theme: AppTheme) {
                         .border(1.2.dp, Color(0xFF111318), RoundedCornerShape(3.dp))
                         .padding(horizontal = 4.dp, vertical = 1.dp),
                 ) {
-                    Text(stringResource(UiR.string.library_pinned).uppercase(), fontFamily = Jakarta, fontWeight = FontWeight.W800, fontSize = 6.sp, color = Color.White)
+                    Text(stringResource(UiR.string.nav_favorites).uppercase(), fontFamily = Jakarta, fontWeight = FontWeight.W800, fontSize = 6.sp, color = Color.White)
                 }
                 Spacer(Modifier.height(4.dp))
                 Box(Modifier.fillMaxWidth().padding(end = 2.dp, bottom = 2.dp)) {
@@ -721,7 +721,7 @@ private fun MiniThemeScreen(theme: AppTheme) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Box(Modifier.size(4.dp).clip(CircleShape).background(Color(0xFFB7A8F0)))
                     Spacer(Modifier.width(3.dp))
-                    Text(stringResource(UiR.string.library_pinned), fontFamily = Jakarta, fontWeight = FontWeight.W700, fontSize = 6.5.sp, color = Color(0xFFB7A8F0))
+                    Text(stringResource(UiR.string.nav_favorites), fontFamily = Jakarta, fontWeight = FontWeight.W700, fontSize = 6.5.sp, color = Color(0xFFB7A8F0))
                 }
                 Spacer(Modifier.height(4.dp))
                 Row(
@@ -781,7 +781,7 @@ private fun MiniThemeScreen(theme: AppTheme) {
                     HorizontalDivider(thickness = 1.dp, color = Color(0xFFE4DFD3))
                 }
                 Spacer(Modifier.height(4.dp))
-                Text(stringResource(UiR.string.library_pinned), fontFamily = FontFamily.Serif, fontStyle = FontStyle.Italic, fontSize = 6.5.sp, color = Color(0xFF6B6459))
+                Text(stringResource(UiR.string.nav_favorites), fontFamily = FontFamily.Serif, fontStyle = FontStyle.Italic, fontSize = 6.5.sp, color = Color(0xFF6B6459))
                 Spacer(Modifier.height(3.dp))
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) {
@@ -829,7 +829,7 @@ private fun MiniThemeScreen(theme: AppTheme) {
                     Box(Modifier.width(30.dp).height(2.5.dp).background(Color(0xFF9AA2AD), RoundedCornerShape(1.dp)))
                 }
                 Spacer(Modifier.height(5.dp))
-                Text(stringResource(UiR.string.library_pinned).uppercase(), fontFamily = Jakarta, fontWeight = FontWeight.W700, fontSize = 6.sp, color = Color(0xFF9AA2AD))
+                Text(stringResource(UiR.string.nav_favorites).uppercase(), fontFamily = Jakarta, fontWeight = FontWeight.W700, fontSize = 6.sp, color = Color(0xFF9AA2AD))
                 Spacer(Modifier.height(3.dp))
                 Row(
                     Modifier

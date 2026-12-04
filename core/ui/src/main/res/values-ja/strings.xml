@@ -47,7 +47,6 @@
 
     <string name="library_subtitle">読書リスト</string>
     <string name="library_search">サイトを検索、または URL を入力</string>
-    <string name="library_pinned">ピン留め</string>
     <string name="library_all_sites">すべてのサイト</string>
     <string name="library_add_site_row">+ サイトを追加</string>
     <string name="library_empty">まだサイトがありません。読んでいるコミックサイトを追加してください。Panelglass にはサイトの初期リストはありません。</string>

@@ -47,7 +47,6 @@
 
     <string name="library_subtitle">Ваш список для чтения</string>
     <string name="library_search">Поиск сайтов или ввод URL</string>
-    <string name="library_pinned">Закреплённые</string>
     <string name="library_all_sites">Все сайты</string>
     <string name="library_add_site_row">+ Добавить сайт</string>
     <string name="library_empty">Сайтов пока нет. Добавьте сайты с комиксами, которые вы читаете: Panelglass не поставляется со списком по умолчанию.</string>

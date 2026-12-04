@@ -47,7 +47,6 @@
 
     <string name="library_subtitle">Sua lista de leitura</string>
     <string name="library_search">Pesquise sites ou digite um URL</string>
-    <string name="library_pinned">Fixados</string>
     <string name="library_all_sites">Todos os sites</string>
     <string name="library_add_site_row">+ Adicionar site</string>
     <string name="library_empty">Ainda não há sites. Adicione os sites de quadrinhos que você lê; o Panelglass nunca inclui uma lista padrão.</string>

@@ -47,7 +47,6 @@
 
     <string name="library_subtitle">你的閱讀清單</string>
     <string name="library_search">搜尋網站或輸入網址</string>
-    <string name="library_pinned">已釘選</string>
     <string name="library_all_sites">所有網站</string>
     <string name="library_add_site_row">+ 新增網站</string>
     <string name="library_empty">還沒有網站。新增你常看的漫畫網站；Panelglass 不附帶任何預設網站清單。</string>

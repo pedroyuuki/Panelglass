@@ -47,7 +47,6 @@
 
     <string name="library_subtitle">Deine Leseliste</string>
     <string name="library_search">Websites suchen oder URL eingeben</string>
-    <string name="library_pinned">Angeheftet</string>
     <string name="library_all_sites">Alle Websites</string>
     <string name="library_add_site_row">+ Website hinzufügen</string>
     <string name="library_empty">Noch keine Websites. Füge die Comic-Websites hinzu, die du liest – Panelglass liefert nie eine Standardliste mit.</string>

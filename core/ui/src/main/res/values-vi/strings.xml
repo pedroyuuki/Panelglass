@@ -47,7 +47,6 @@
 
     <string name="library_subtitle">Danh sách đọc của bạn</string>
     <string name="library_search">Tìm trang web hoặc nhập URL</string>
-    <string name="library_pinned">Đã ghim</string>
     <string name="library_all_sites">Tất cả trang web</string>
     <string name="library_add_site_row">+ Thêm trang web</string>
     <string name="library_empty">Chưa có trang web nào. Hãy thêm các trang truyện tranh bạn đọc; Panelglass không bao giờ kèm sẵn danh sách mặc định.</string>

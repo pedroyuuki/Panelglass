@@ -47,7 +47,6 @@
 
     <string name="library_subtitle">Votre liste de lecture</string>
     <string name="library_search">Rechercher un site ou saisir une URL</string>
-    <string name="library_pinned">Épinglés</string>
     <string name="library_all_sites">Tous les sites</string>
     <string name="library_add_site_row">+ Ajouter un site</string>
     <string name="library_empty">Aucun site pour l’instant. Ajoutez les sites de BD que vous lisez ; Panelglass ne fournit jamais de liste par défaut.</string>

@@ -47,7 +47,6 @@
 
     <string name="library_subtitle">รายการอ่านของคุณ</string>
     <string name="library_search">ค้นหาเว็บไซต์หรือป้อน URL</string>
-    <string name="library_pinned">ปักหมุดไว้</string>
     <string name="library_all_sites">เว็บไซต์ทั้งหมด</string>
     <string name="library_add_site_row">+ เพิ่มเว็บไซต์</string>
     <string name="library_empty">ยังไม่มีเว็บไซต์ เพิ่มเว็บการ์ตูนที่คุณอ่าน Panelglass ไม่มีรายการเว็บไซต์เริ่มต้นให้</string>

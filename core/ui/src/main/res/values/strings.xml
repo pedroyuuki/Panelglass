@@ -59,7 +59,6 @@
     <!-- Library -->
     <string name="library_subtitle">Your reading list</string>
     <string name="library_search">Search sites or enter a URL</string>
-    <string name="library_pinned">Pinned</string>
     <string name="library_all_sites">All sites</string>
     <string name="library_add_site_row">+ Add site</string>
     <string name="library_empty">No sites yet. Add the comic sites you read; Panelglass never ships a default list.</string>

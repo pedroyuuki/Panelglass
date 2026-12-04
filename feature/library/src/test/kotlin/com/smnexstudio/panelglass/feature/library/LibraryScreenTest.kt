@@ -184,7 +184,6 @@ class LibraryScreenTest {
         compose.onNodeWithContentDescription(s(UiR.string.cd_favorite)).tap()
         eventually { saved().single().favorite }
         eventually { compose.onAllNodesWithContentDescription(s(UiR.string.cd_unfavorite)).fetchSemanticsNodes().isNotEmpty() }
-        compose.onNodeWithText(s(UiR.string.library_pinned)).assertDoesNotExist()
     }
 
     @Test fun restartOnlyWithProgress() {

@@ -47,7 +47,6 @@
 
     <string name="library_subtitle">La tua lista di lettura</string>
     <string name="library_search">Cerca siti o inserisci un URL</string>
-    <string name="library_pinned">Fissati</string>
     <string name="library_all_sites">Tutti i siti</string>
     <string name="library_add_site_row">+ Aggiungi sito</string>
     <string name="library_empty">Ancora nessun sito. Aggiungi i siti di fumetti che leggi; Panelglass non include mai un elenco predefinito.</string>

@@ -47,7 +47,6 @@
 
     <string name="library_subtitle">قائمة قراءتك</string>
     <string name="library_search">ابحث عن موقع أو أدخِل عنوان URL</string>
-    <string name="library_pinned">المثبَّتة</string>
     <string name="library_all_sites">كل المواقع</string>
     <string name="library_add_site_row">+ إضافة موقع</string>
     <string name="library_empty">لا توجد مواقع بعد. أضِف مواقع القصص المصوّرة التي تقرؤها؛ لا يتضمّن Panelglass أي قائمة مواقع جاهزة.</string>
