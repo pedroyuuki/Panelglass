@@ -35,11 +35,11 @@ fun FavoritesScreen(onOpenSite: (Site) -> Unit, vm: LibraryViewModel = hiltViewM
             style = MaterialTheme.typography.titleLarge, color = Tokens.Ink,
             modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 14.dp, bottom = 4.dp),
         )
-        if (favorites.isEmpty()) {
+        if (favorites?.isEmpty() == true) {
             Text(stringResource(UiR.string.favorites_empty), style = MaterialTheme.typography.bodySmall, color = Tokens.InkSoft, modifier = Modifier.padding(16.dp))
         }
         LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 24.dp)) {
-            items(favorites, key = { it.id }) { s ->
+            items(favorites.orEmpty(), key = { it.id }) { s ->
                 SiteCard(s, onOpen = { onOpenSite(s) }, onFavorite = { vm.toggleFavorite(s) }, onSettings = { configuring = s })
             }
         }

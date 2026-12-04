@@ -158,6 +158,35 @@ class LibraryViewModelTest {
         assertNull(vm.modelChoices.value.error)
     }
 
+    @Test fun aTypedModelForCustomIsSavedOnTheSite() = runBlocking<Unit> {
+        settings.setModel(EngineId.CUSTOM, "my-model")
+        val vm = vm()
+        withTimeout(5_000) { vm.settings.first { it.modelFor(EngineId.CUSTOM) == "my-model" } }
+        vm.add("Typed", "https://t.example.org/", engineId = EngineId.CUSTOM, model = "  other-model ").join()
+        val s = sites.sites.first().single { it.name == "Typed" }
+        assertEquals(EngineId.CUSTOM, s.engineId)
+        assertEquals("other-model", s.model)
+        vm.saveFromSheet(s.copy(model = "third")).join()
+        assertEquals("third", sites.sites.first().single { it.name == "Typed" }.model)
+    }
+
+    @Test fun changingTheHostClearsProgressButRenamingDoesNot() = runBlocking<Unit> {
+        val vm = vm()
+        vm.add("Host", "https://old.example.org/", engineId = null).join()
+        val s = sites.sites.first().single { it.name == "Host" }
+        sites.saveProgress(s.id, ReadingSpot("https://old.example.org/c/3", "Ch 3", 10, null, null, 0.2f))
+        vm.saveFromSheet(sites.byId(s.id)!!.copy(url = "https://old.example.org/other")).join()
+        assertEquals("https://old.example.org/c/3", sites.byId(s.id)!!.lastUrl)
+        vm.saveFromSheet(sites.byId(s.id)!!.copy(url = "https://new.example.org/")).join()
+        assertNull(sites.byId(s.id)!!.lastUrl)
+    }
+
+    @Test fun customOffersItsProvidersExampleModel() {
+        val s = com.smnexstudio.panelglass.core.model.Settings(customBaseUrl = "https://api.deepseek.com", models = mapOf(EngineId.CUSTOM to "my-model"))
+        assertEquals(listOf("my-model", "deepseek-chat"), modelSuggestions(s, EngineId.CUSTOM))
+        assertTrue(modelSuggestions(s, EngineId.GOOGLE).isEmpty())
+    }
+
     /** Saving the sheet writes what the sheet edits: the progress and folder written meanwhile survive. */
     @Test fun saveFromSheetKeepsProgress() = runBlocking<Unit> {
         val vm = vm()

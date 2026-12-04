@@ -12,6 +12,10 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -32,6 +36,7 @@ import com.smnexstudio.panelglass.core.ui.CardDivider
 import com.smnexstudio.panelglass.core.ui.CheckDisc
 import com.smnexstudio.panelglass.core.ui.ChoiceSheet
 import com.smnexstudio.panelglass.core.ui.Radii
+import com.smnexstudio.panelglass.core.ui.TextAction
 import com.smnexstudio.panelglass.core.ui.TokenCard
 import com.smnexstudio.panelglass.core.ui.Tokens
 import com.smnexstudio.panelglass.core.ui.ValueRow
@@ -104,7 +109,10 @@ fun EngineModelRows(
     }
 }
 
-/** The models to choose from for one engine: "Default (...)" first, then the listed ids (a Gemini list can fail). */
+/**
+ * The models to choose from for one engine: "Default (...)" first, the one saved (even when no list has it), then the
+ * listed ids (a Gemini list can fail), and a field for any other id typed by hand.
+ */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun ModelSheet(
@@ -125,10 +133,28 @@ private fun ModelSheet(
             item { ModelOption(stringResource(UiR.string.site_default_value, default), selected == null) { onPick(null); onDismiss() } }
             if (choices.loading) item { Note(stringResource(UiR.string.key_models_loading), Tokens.InkSoft) }
             choices.error?.let { item { Note(modelsErrorText(it), Tokens.Error) } }
-            items(choices.models.filter { it != default }) { id ->
+            val listed = (listOfNotNull(selected) + choices.models).distinct().filter { it != default }
+            items(listed) { id ->
                 ModelOption(id, id == selected) { onPick(id); onDismiss() }
             }
+            item { TypedModel(selected.orEmpty()) { onPick(it); onDismiss() } }
         }
+    }
+}
+
+/** A model id typed by hand: the same free field Settings has. Blank is ignored. */
+@Composable
+private fun TypedModel(initial: String, onUse: (String) -> Unit) {
+    var text by remember { mutableStateOf(initial) }
+    val use = { text.trim().takeIf { it.isNotEmpty() }?.let(onUse); Unit }
+    Row(Modifier.fillMaxWidth().padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+        OutlinedTextField(
+            value = text, onValueChange = { text = it }, label = { Text(stringResource(UiR.string.site_model)) }, singleLine = true,
+            modifier = Modifier.weight(1f), shape = RoundedCornerShape(14.dp),
+            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done, autoCorrectEnabled = false),
+            keyboardActions = KeyboardActions(onDone = { use() }),
+        )
+        TextAction(stringResource(UiR.string.action_save), if (text.isBlank()) Tokens.InkFaint else Tokens.SkyDeep, onClick = { use() })
     }
 }
 

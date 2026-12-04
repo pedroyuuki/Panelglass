@@ -10,6 +10,7 @@ import com.smnexstudio.panelglass.core.data.repo.HistoryRepository
 import com.smnexstudio.panelglass.core.data.repo.SiteRepository
 import com.smnexstudio.panelglass.core.data.secure.SecureKeyStore
 import com.smnexstudio.panelglass.core.engine.llm.GeminiEngine
+import com.smnexstudio.panelglass.core.model.CustomProvider
 import com.smnexstudio.panelglass.core.model.EngineException
 import com.smnexstudio.panelglass.core.model.EngineFailure
 import com.smnexstudio.panelglass.core.model.EngineId
@@ -36,6 +37,13 @@ data class ModelChoices(
     val error: EngineFailure? = null,
 )
 
+/** The models offered for a non-Gemini [engine] before any typed one: its Settings model, then the Custom provider's example. */
+internal fun modelSuggestions(settings: Settings, engine: EngineId): List<String> {
+    if (!engine.hasModel) return emptyList()
+    val hint = if (engine == EngineId.CUSTOM) CustomProvider.of(settings.customBaseUrl).takeIf { it.isPreset }?.modelHint else null
+    return listOfNotNull(settings.modelFor(engine).takeIf { it.isNotBlank() }, hint).distinct()
+}
+
 @HiltViewModel
 class LibraryViewModel @Inject constructor(
     private val sites: SiteRepository,
@@ -46,7 +54,8 @@ class LibraryViewModel @Inject constructor(
     private val folderRepo: FolderRepository,
 ) : ViewModel() {
     val siteList: StateFlow<List<Site>> = sites.sites.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
-    val favorites: StateFlow<List<Site>> = sites.favorites.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+    /** Null until the first read of the database: the screen shows nothing, not "no favorites", meanwhile. */
+    val favorites: StateFlow<List<Site>?> = sites.favorites.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
     val settings: StateFlow<Settings> = settingsRepo.settings.stateIn(viewModelScope, SharingStarted.Eagerly, Settings())
     val recent: StateFlow<List<HistoryEntry>> = history.recent.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
@@ -82,12 +91,13 @@ class LibraryViewModel @Inject constructor(
 
     /**
      * Fills [modelChoices] for [engine]: Gemini lists the models its saved key can call (a failure is kept in
-     * [ModelChoices.error], never turned into an empty list); every other engine offers only its Settings model.
+     * [ModelChoices.error], never turned into an empty list); every other engine offers its Settings model (and, for
+     * Custom on a known provider, that provider's suggestion). The sheet also takes a model typed by hand.
      */
     fun loadModels(engine: EngineId) {
         modelsJob?.cancel()
         if (engine != EngineId.GEMINI) {
-            _modelChoices.value = ModelChoices(models = listOfNotNull(settings.value.modelFor(engine).takeIf { engine.hasModel && it.isNotBlank() }))
+            _modelChoices.value = ModelChoices(models = modelSuggestions(settings.value, engine))
             return
         }
         modelsJob = viewModelScope.launch {
@@ -117,10 +127,14 @@ class LibraryViewModel @Inject constructor(
 
     /**
      * Saves what the settings sheet edits (name, address, pair, engine, model, ad-block, favorite) and nothing else:
-     * the reading progress and folder the reader or another control wrote meanwhile are kept.
+     * the reading progress and folder the reader or another control wrote meanwhile are kept (progress is cleared
+     * only when the address moved to another host).
      */
     fun saveFromSheet(site: Site) = viewModelScope.launch {
+        val old = sites.byId(site.id)
         sites.updateSettings(withEngine(site, site.engineId, site.model))
+        // Another host is another site: the saved spot of the old one no longer applies.
+        if (old != null && Site.hostOf(site.url) != old.host) sites.clearProgress(site.id)
     }
 
     /**

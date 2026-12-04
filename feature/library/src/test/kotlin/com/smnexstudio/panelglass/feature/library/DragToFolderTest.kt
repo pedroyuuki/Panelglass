@@ -38,4 +38,11 @@ class DragToFolderTest {
         state.reportCard(5, Rect(0f, 0f, 10f, 10f))
         assertEquals(true, state.start(5, Offset(1f, 1f)))
     }
+
+    @Test fun actionStripIsOnTheRightInLtrAndOnTheLeftInRtl() {
+        assertEquals(true, inTrailingZone(290f, 0f, 300f, 96f, rtl = false))
+        assertEquals(false, inTrailingZone(10f, 0f, 300f, 96f, rtl = false))
+        assertEquals(true, inTrailingZone(10f, 0f, 300f, 96f, rtl = true))
+        assertEquals(false, inTrailingZone(290f, 0f, 300f, 96f, rtl = true))
+    }
 }

@@ -23,6 +23,8 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInRoot
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.withFrameNanos
@@ -65,7 +67,11 @@ internal class DragState {
         if (bounds == null) cards.remove(id) else cards[id] = bounds
     }
 
-    fun cardRight(id: Long): Float = cards[id]?.right ?: Float.MAX_VALUE
+    /** Whether [at] is in the strip of width [zone] at the card's trailing end (the star and gear), where holding must not lift it. */
+    fun inActionStrip(id: Long, at: Offset, zone: Float, rtl: Boolean): Boolean {
+        val r = cards[id] ?: return true
+        return inTrailingZone(at.x, r.left, r.right, zone, rtl)
+    }
 
     fun cardAt(point: Offset): Long? = cards.entries.firstOrNull { it.value.contains(point) }?.key
 
@@ -117,6 +123,10 @@ internal fun Modifier.asDropTarget(state: DragState, target: DropTarget): Modifi
  * The gesture lives on the list's container, not on the card, so it survives the card scrolling out of view while the
  * list auto-scrolls.
  */
+/** The trailing [zone] of a card spanning [left]..[right]: its right end, or its left end in a right-to-left layout. */
+internal fun inTrailingZone(x: Float, left: Float, right: Float, zone: Float, rtl: Boolean): Boolean =
+    if (rtl) x < left + zone else x > right - zone
+
 @Composable
 internal fun Modifier.dragToFolder(
     state: DragState,
@@ -125,13 +135,14 @@ internal fun Modifier.dragToFolder(
 ): Modifier {
     val lift by rememberUpdatedState(onLift)
     val dropped by rememberUpdatedState(onDrop)
-    return pointerInput(state) {
+    val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
+    return pointerInput(state, rtl) {
         awaitEachGesture {
             val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
             val at = down.position + state.origin
             val id = state.cardAt(at) ?: return@awaitEachGesture
             // The star and gear sit at the card's right end: holding them must not lift the card.
-            if (at.x > state.cardRight(id) - 96.dp.toPx()) return@awaitEachGesture
+            if (state.inActionStrip(id, at, 96.dp.toPx(), rtl)) return@awaitEachGesture
             // Hold still for the long-press time; moving off, lifting, or a scroll taking the move cancels.
             val held = try {
                 withTimeout(viewConfiguration.longPressTimeoutMillis) {

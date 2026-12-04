@@ -310,7 +310,7 @@ internal fun SiteCard(site: Site, onOpen: () -> Unit, onFavorite: () -> Unit, on
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
-            site.lastTitle?.let { title ->
+            site.lastTitle?.let { saved -> saved.ifBlank { Site.hostOf(site.lastUrl.orEmpty()) }.takeIf { it.isNotBlank() } }?.let { title ->
                 Text(
                     site.lastReadAt?.let { stringResource(UiR.string.site_last_read, title, relativeTime(it)) } ?: title,
                     fontFamily = Jakarta,
