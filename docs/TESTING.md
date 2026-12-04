@@ -14,8 +14,8 @@ For architectural components under test, see [ARCHITECTURE.md](ARCHITECTURE.md).
 - [Test Harness Architecture & Seams](#test-harness-architecture--seams)
 - [Unit Test Catalog by Module](#unit-test-catalog-by-module)
   - [core:model (85 tests)](#coremodel-85-tests)
-  - [core:data (124 tests)](#coredata-124-tests)
-  - [core:engine (175 tests)](#coreengine-175-tests)
+  - [core:data (135 tests)](#coredata-135-tests)
+  - [core:engine (176 tests)](#coreengine-176-tests)
   - [core:ocr (45 tests)](#coreocr-45-tests)
   - [core:render (62 tests)](#corerender-62-tests)
   - [core:pipeline (33 tests)](#corepipeline-33-tests)
@@ -37,7 +37,7 @@ For architectural components under test, see [ARCHITECTURE.md](ARCHITECTURE.md).
 
 ```
 ┌────────────────────────────────────────────────────────────────────────┐
-│  TOTAL JVM UNIT TESTS: 1047 tests across 135 test classes (all passing)│
+│  TOTAL JVM UNIT TESTS: 1059 tests across 136 test classes (all passing)│
 │  INSTRUMENTED TESTS:   2 on-device hardware tests                      │
 │  CODE COVERAGE (from the last 690-test run, not yet re-measured):      │
 │  56.9% Line / 41.7% Branch; logic 66.9%, Compose UI 41.8%              │
@@ -110,19 +110,20 @@ Panelglass adheres to strict testing constraints to keep unit tests deterministi
 | `ModelSizeHintTest` | 3 | Parses small-model parameter hints (e.g. `1.5B`, `0.5B`) from model identifiers. |
 | `SettingsResolveTest` | 6 | Per-site engine and model take precedence over the global settings. |
 
-### core:data (124 tests)
+### core:data (135 tests)
 | Test Class | Tests | Scope & Key Behaviors Verified |
 |---|---|---|
-| `AppBackupTest` | 9 | Full JSON backup and restore round-trip; safe merging (updates matches, inserts new, deletes nothing); schema validation and size bounds. |
+| `AppBackupTest` | 19 | Full JSON backup and restore round-trip; safe merging (updates matches, inserts new, deletes nothing); schema validation and size bounds. |
 | `Migration3To4Test` | 2 | Database migration from v3 to v4: preserves sites, history, glossary; drops legacy OCR caches. |
 | `Migration4To5Test` | 2 | Database migration from v4 to v5: adds pronoun fields to glossary entries; creates series notes table. |
 | `Migration5To6Test` | 2 | Database migration from v5 to v6: adds favorite, folder, model and progress columns and the `folders` table; pinned sites become favorites. |
 | `Migration6To7Test` | 2 | Database migration from v6 to v7: creates the `translation_memo` table; sites and the SFX cache survive. |
+| `LibraryOrderTest` | 6 | Free-order Sites list: `sortOrder` rewrites, new sites and folders at the end, moves into and out of folders. |
 | `TranslationMemoRepositoryTest` | 5 | Translation memo: lookups (also past one statement's parameter cap), replace, LRU eviction in batches past 20 000 rows, clear and size. |
 | `RetiredSfxModeTest` | 3 | Backward-compatibility migration of retired Gloss/Overlay SFX modes to Replace mode. |
 | `StudioDaoTest` | 14 | Room operations for Studio library: chapter numbering, page reordering, cascade deletion of image files, orphan sweeps. |
-| `SiteDaoProgressTest` | 6 | Reading progress writes, favorites and folder assignment on the sites table. |
-| `PatchCacheTest` | 5 | Disk LRU cache round-trip; cache eviction under byte budgets; corrupted file recovery. |
+| `SiteDaoProgressTest` | 7 | Reading progress writes, favorites and folder assignment on the sites table. |
+| `PatchCacheTest` | 6 | Disk LRU cache round-trip; cache eviction under byte budgets; corrupted file recovery. |
 | `ReleaseInfoTest` | 11 | GitHub release JSON parser; draft/prerelease filtering; SHA-256 asset verification; path traversal protection. |
 | `AppUpdatesTest` | 20 | Update lifecycle against local server; update dialog states; APK checksum verification; daily cadence limits. |
 | `SettingsRepositoryTest` | 21 | DataStore settings persistence; language pair history; model preferences; charging-only run states; theme mode. |
@@ -131,10 +132,10 @@ Panelglass adheres to strict testing constraints to keep unit tests deterministi
 | `SystemDownloadsIntegrityTest`| 5 | SHA-256 verification of downloaded models before moving to production directories. |
 | `HttpsOnlyTest` | 1 | Interceptor gating preventing cleartext network transmissions. |
 
-### core:engine (175 tests)
+### core:engine (176 tests)
 | Test Class | Tests | Scope & Key Behaviors Verified |
 |---|---|---|
-| `RegistryAndQwenTest` | 32 | Engine resolution; missing key errors; on-device prompt formatting; model switching; 5 s grace period background release; streamed replies: which lines are final (`LocalPrompt.finishedItems`) and each item handed on once. |
+| `RegistryAndQwenTest` | 33 | Engine resolution; missing key errors; on-device prompt formatting; model switching; 5 s grace period background release; streamed replies: which lines are final (`LocalPrompt.finishedItems`), held back while a byte stand-in could still change, and each item handed on once. |
 | `ProviderEngineTest` | 8 | MockWebServer tests for cloud engines; handles 401 unauthorized; model selection fallback. |
 | `LlmContractTest` | 17 | JSON array contract parsing; output token budget caps (`300 + 120` tokens); source-echo stripping; foreign script purge. |
 | `LlmContractTolerantParseTest`| 19 | Lenient JSON parsing for home servers (code blocks, wrapped objects, extra keys); partial salvage. |
