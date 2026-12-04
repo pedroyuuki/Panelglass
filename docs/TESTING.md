@@ -37,7 +37,7 @@ For architectural components under test, see [ARCHITECTURE.md](ARCHITECTURE.md).
 
 ```
 ┌────────────────────────────────────────────────────────────────────────┐
-│  TOTAL JVM UNIT TESTS: 988 tests across 128 test classes (all passing) │
+│  TOTAL JVM UNIT TESTS: 1011 tests across 130 test classes (all passing)│
 │  INSTRUMENTED TESTS:   2 on-device hardware tests                      │
 │  CODE COVERAGE (from the last 690-test run, not yet re-measured):      │
 │  56.9% Line / 41.7% Branch; logic 66.9%, Compose UI 41.8%              │

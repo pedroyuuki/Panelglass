@@ -242,7 +242,7 @@ A site card can carry its own engine and model. The value flows `Site.model` →
 | Data Entity | Storage Mechanism | Schema / Retention Notes |
 |---|---|---|
 | **Sites & History** | Room (`PanelglassDb`, v6) | Last 15 history entries; `sites` also holds the favorite flag, folder id, per-site model and reading progress (chapter address and title, image key, offset, scroll fraction); `MIGRATION_5_6` adds those columns, keeps every site and turns a pinned site into a favorite |
-| **Folders** | Room (`FolderDao`, table `folders`, v6) | One level of site folders (name and sort order); a site points to its folder by id |
+| **Folders** | Room (`FolderDao`, table `folders`, v6) | One level of site folders (name and sort order); a site points to its folder by id. At the root, folders and sites outside any folder share one `sortOrder` sequence (a tie lists the folder first); the Sites list is free-order: `SiteRepository.reorder` rewrites `sortOrder = index` for the visible list in one transaction with partial updates, a new site or folder goes after the highest `sortOrder` of both tables, and a site moved into a folder (or out to the root) goes last there. The root list is built by the pure `rootItems`; the drop decision (into a folder's middle band vs insert at an index) is the pure `dropDecision` in `feature/library`. No migration was needed |
 | **Glossary & Pronouns** | Room (`GlossaryDao`) | Scoped by series; max 60 chars per term |
 | **Series Context Notes** | Room (`SeriesNotesDao`) | Scoped by series; max 500 chars |
 | **App Settings** | Jetpack DataStore | Keyed preferences, update flags, export choices |
@@ -295,7 +295,7 @@ Every pipeline stage is monitored by a **50-second watchdog timer** in the reade
 
 | Test Suite | Execution Command | Scope |
 |---|---|---|
-| **JVM Unit Tests** | `./gradlew testDebugUnitTest :core:model:test` | All 988 JVM unit tests across all modules (MockWebServer, Robolectric). |
+| **JVM Unit Tests** | `./gradlew testDebugUnitTest :core:model:test` | All 1011 JVM unit tests across all modules (MockWebServer, Robolectric). |
 | **Coverage Report** | `./gradlew jacocoUnitTestReport` | Line and branch coverage via JaCoCo. |
 | **Secure KeyStore Test** | `./gradlew :core:data:connectedDebugAndroidTest` | Real Android Keystore AES-GCM round-trip on hardware. |
 | **Pipeline Device Test**| `./gradlew :core:pipeline:connectedDebugAndroidTest` | End-to-end screen capture, detection, and rendering on device. |
