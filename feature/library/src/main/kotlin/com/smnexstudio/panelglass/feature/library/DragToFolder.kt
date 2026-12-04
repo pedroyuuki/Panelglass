@@ -158,10 +158,10 @@ internal class DragState {
         return true
     }
 
-    /** Set by [TrackDropPosition]: re-reads the list and updates [decision] and [liveOrder] for the finger's place. */
     /** The system cancelled the touch (not a lift): whatever follows is no drop. */
     var sawCancel = false
 
+    /** Set by [TrackDropPosition]: re-reads the list and updates [decision] and [liveOrder] for the finger's place. */
     var recompute: (() -> Unit)? = null
 
     fun move(to: Offset) {
