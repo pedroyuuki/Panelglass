@@ -166,9 +166,22 @@ class MainActivity : ComponentActivity() {
         askNotifications.launch(Manifest.permission.POST_NOTIFICATIONS)
     }
 
+    /** The stored settings, read once at start; null until then. The first frame waits for it (see onCreate). */
+    private var firstSettings by mutableStateOf<Settings?>(null)
+
     override fun onCreate(savedInstanceState: Bundle?) {
-        enableEdgeToEdge()
         super.onCreate(savedInstanceState)
+        lifecycleScope.launch { firstSettings = settingsRepo.current() }
+        // Hold the first frame (the splash stays up) until the stored theme and mode are known, so it is never drawn
+        // in the wrong palette or with the wrong bar icons. DataStore answers in a few milliseconds.
+        val content = findViewById<android.view.View>(android.R.id.content)
+        content.viewTreeObserver.addOnPreDrawListener(object : android.view.ViewTreeObserver.OnPreDrawListener {
+            override fun onPreDraw(): Boolean {
+                if (firstSettings == null) return false
+                content.viewTreeObserver.removeOnPreDrawListener(this)
+                return true
+            }
+        })
         startUrl = intent?.getStringExtra("url") ?: intent?.dataString
         startEngine = scriptedExtra(intent) { it.getStringExtra("engine") }
         startExtras = scriptedExtra(intent) { LaunchExtras.of(it) }
@@ -182,7 +195,8 @@ class MainActivity : ComponentActivity() {
         askingNotifications = savedInstanceState?.getBoolean(ASKING_NOTIFICATIONS) == true
         if (startEngine == null && startExtras?.any != true) lifecycleScope.launch { askNotificationsOnce() }
         setContent {
-            val settings by settingsRepo.settings.collectAsState(initial = Settings())
+            val initial = firstSettings ?: return@setContent
+            val settings by settingsRepo.settings.collectAsState(initial = initial)
             // "Follow the phone" reads the system setting live: a switch in the quick settings repaints at once.
             val dark = isDarkFor(settings.themeMode)
             SystemBarIcons(dark)
