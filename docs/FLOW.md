@@ -60,7 +60,11 @@ A new viewport capture is triggered by:
 4. **Orientation Change or Window Resize:** Rotation clears active patches and triggers re-capture 1.2 s later once layout reflow completes.
 5. **Page Turns (Paged Readers):** In tap-to-turn readers, thumbnail luminance deltas detect page changes and trigger retranslation.
 6. **Automatic Language Switching:** When DOM inspection detects a change in comic language, the session switches sources and clears patches.
-7. **Glossary Updates:** Closing the *Glossary & pronouns* sheet after an edit flushes patches and translates the viewport with the new context.
+7. **Clean Reading Toggle:** While a session runs, showing or hiding the bars (see below) changes the WebView's height, so it takes the same path as a rotation: patches are cleared and the viewport is captured again 1.2 s later. Idle stays idle.
+8. **Glossary Updates:** Closing the *Glossary & pronouns* sheet after an edit flushes patches and translates the viewport with the new context.
+
+### Clean Reading Mode
+The eye button in the page's bottom-left corner (semi-transparent, above the bottom bar in normal mode) hides the top bar, the translate bar, the blocked-requests strip, the bottom bar and the Android system bars (immersive; a swipe from the edge shows them briefly). Translation keeps running: patches stay on the page and new captures continue as the user scrolls. The bars fade out rather than slide, so the WebView is resized once per toggle instead of on every animation frame; because that resize can move a centred page under patches already drawn, a running session drops its patches and captures again once the size settles (trigger 7). The first Back leaves clean mode; the system bars come back when the reader is left or the app returns from the background. The mode survives rotation and starts normal each time the reader opens.
 
 ---
 
