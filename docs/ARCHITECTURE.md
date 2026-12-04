@@ -295,7 +295,7 @@ Every pipeline stage is monitored by a **50-second watchdog timer** in the reade
 
 | Test Suite | Execution Command | Scope |
 |---|---|---|
-| **JVM Unit Tests** | `./gradlew testDebugUnitTest :core:model:test` | All 917 JVM unit tests across all modules (MockWebServer, Robolectric). |
+| **JVM Unit Tests** | `./gradlew testDebugUnitTest :core:model:test` | All 988 JVM unit tests across all modules (MockWebServer, Robolectric). |
 | **Coverage Report** | `./gradlew jacocoUnitTestReport` | Line and branch coverage via JaCoCo. |
 | **Secure KeyStore Test** | `./gradlew :core:data:connectedDebugAndroidTest` | Real Android Keystore AES-GCM round-trip on hardware. |
 | **Pipeline Device Test**| `./gradlew :core:pipeline:connectedDebugAndroidTest` | End-to-end screen capture, detection, and rendering on device. |
