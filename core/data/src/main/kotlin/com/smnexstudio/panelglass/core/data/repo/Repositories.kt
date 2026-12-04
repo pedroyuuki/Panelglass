@@ -46,6 +46,7 @@ class SiteRepository @Inject constructor(private val db: PanelglassDb) {
     )
     suspend fun clearProgress(siteId: Long) = db.sites().clearProgress(siteId)
     suspend fun setEngine(siteId: Long, engineId: EngineId?, model: String?) = db.sites().setEngine(siteId, engineId, model)
+    suspend fun setAdBlock(siteId: Long, enabled: Boolean) = db.sites().setAdBlock(siteId, enabled)
 }
 
 enum class FolderNameProblem { BLANK, TAKEN }

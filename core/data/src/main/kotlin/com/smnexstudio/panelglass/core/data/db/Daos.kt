@@ -85,6 +85,9 @@ interface SiteDao {
 
     @Query("UPDATE sites SET engineId = :engineId, model = :model WHERE id = :id")
     suspend fun setEngine(id: Long, engineId: EngineId?, model: String?)
+
+    @Query("UPDATE sites SET adBlockEnabled = :enabled WHERE id = :id")
+    suspend fun setAdBlock(id: Long, enabled: Boolean)
 }
 
 @Dao

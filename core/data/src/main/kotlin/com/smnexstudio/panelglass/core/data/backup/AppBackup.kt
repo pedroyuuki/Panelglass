@@ -188,13 +188,14 @@ class AppBackup @Inject constructor(
                 // Progress counts only with a usable address; the newer reading wins (no reading counts as 0).
                 val lastUrl = b.lastUrl?.let { WebUrl.https(it) }?.takeIf { it.length <= MAX_URL_CHARS }
                 val progress = if (lastUrl == null) site else site.copy(
-                    lastUrl = lastUrl, lastTitle = b.lastTitle?.take(MAX_NAME_CHARS), lastReadAt = b.lastReadAt,
-                    lastAnchorKey = b.lastAnchorKey?.take(MAX_URL_CHARS), lastAnchorOffset = b.lastAnchorOffset, lastScrollFraction = b.lastScrollFraction,
+                    lastUrl = lastUrl, lastTitle = b.lastTitle?.take(MAX_NAME_CHARS), lastReadAt = b.lastReadAt?.coerceAtMost(now()),
+                    lastAnchorKey = b.lastAnchorKey?.take(MAX_URL_CHARS), lastAnchorOffset = b.lastAnchorOffset,
+                    lastScrollFraction = b.lastScrollFraction?.takeIf { !it.isNaN() && it in 0f..1f },
                 )
                 val key = addressKey(url)
                 val old = saved[key]
                 if (old != null) {
-                    val newer = lastUrl != null && (b.lastReadAt ?: 0) > (old.lastReadAt ?: 0)
+                    val newer = lastUrl != null && (progress.lastReadAt ?: 0) > (old.lastReadAt ?: 0)
                     db.sites().update(
                         (if (newer) progress else site.copy(
                             lastUrl = old.lastUrl, lastTitle = old.lastTitle, lastReadAt = old.lastReadAt, lastAnchorKey = old.lastAnchorKey,

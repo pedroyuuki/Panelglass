@@ -53,6 +53,17 @@ class SiteDaoProgressTest {
         assertTrue(s.favorite)
     }
 
+    @Test fun setAdBlockKeepsProgressWrittenAfterTheStaleCopy() = runBlocking {
+        val id = db.sites().upsert(Site(name = "A", url = "https://x.com/", adBlockEnabled = true))
+        val stale = db.sites().byId(id)!!
+        db.sites().saveProgress(id, "https://x.com/c/2", "Chapter 2", 1000, "k", 1f, 0.4f)
+        com.smnexstudio.panelglass.core.data.repo.SiteRepository(db).setAdBlock(stale.id, false)
+        val s = db.sites().byId(id)!!
+        assertEquals(false, s.adBlockEnabled)
+        assertEquals("https://x.com/c/2", s.lastUrl)
+        assertEquals(0.4f, s.lastScrollFraction)
+    }
+
     @Test fun clearProgressNullsOnlyProgress() = runBlocking {
         val id = db.sites().upsert(Site(name = "A", url = "https://x.com/", sourceLang = Lang.KO, favorite = true))
         db.sites().saveProgress(id, "https://x.com/c/2", "Chapter 2", 1000, "k", 1f, 0.4f)

@@ -250,6 +250,20 @@ class AppBackupTest {
         assertEquals(9000L, p.db.sites().all().single().lastReadAt)
     }
 
+    @Test fun futureReadTimeIsCappedAtNowSoLocalProgressCanStillWin() = runBlocking {
+        val p = phone()
+        p.backup.restore(one(BackupSite("A", "https://a.example/", lastUrl = "https://a.example/B", lastReadAt = Long.MAX_VALUE)))
+        assertEquals(1_700_000_000_000L, p.db.sites().all().single().lastReadAt)
+    }
+
+    @Test fun outOfRangeScrollFractionIsDropped() = runBlocking {
+        val p = phone()
+        p.backup.restore(one(BackupSite("A", "https://a.example/", lastUrl = "https://a.example/B", lastReadAt = 5, lastScrollFraction = 7f)))
+        val s = p.db.sites().all().single()
+        assertEquals("https://a.example/B", s.lastUrl)
+        assertNull(s.lastScrollFraction)
+    }
+
     @Test fun restoreOntoExistingSiteKeepsLocalFolderAndModelWhenBackupHasNone() = runBlocking {
         val p = phone()
         val folderId = p.db.folders().insert(Folder(name = "Mine", sortOrder = 1, createdAt = 1))
