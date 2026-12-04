@@ -171,7 +171,10 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        lifecycleScope.launch { firstSettings = settingsRepo.current() }
+        // A store that fails or hangs must never keep the app behind the splash: defaults after 1.5 s or on an error.
+        lifecycleScope.launch {
+            firstSettings = runCatching { kotlinx.coroutines.withTimeoutOrNull(1_500) { settingsRepo.current() } }.getOrNull() ?: Settings()
+        }
         // Hold the first frame (the splash stays up) until the stored theme and mode are known, so it is never drawn
         // in the wrong palette or with the wrong bar icons. DataStore answers in a few milliseconds.
         val content = findViewById<android.view.View>(android.R.id.content)
