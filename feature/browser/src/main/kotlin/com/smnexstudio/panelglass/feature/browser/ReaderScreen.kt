@@ -264,12 +264,12 @@ fun ReaderScreen(
         // ---- compact top bar ---------------------------------------------------------------
         // Drawn after the page (zIndex): until the WebView has its first frame its hardware draw clears whatever
         // was painted before it, which left this bar black while the bottom bar, painted later, showed.
-        Column(Modifier.fillMaxWidth().zIndex(1f).background(Tokens.Ink).statusBarsPadding()) {
+        Column(Modifier.fillMaxWidth().zIndex(1f).background(Tokens.Chrome).statusBarsPadding()) {
         Row(Modifier.fillMaxWidth().height(48.dp).padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-            IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(UiR.string.cd_back), tint = Tokens.Bg) }
+            IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(UiR.string.cd_back), tint = Tokens.OnChrome) }
             Row(
                 Modifier.weight(1f).height(36.dp)
-                    .background(Tokens.InkRaised, RoundedCornerShape(18.dp))
+                    .background(Tokens.ChromeRaised, RoundedCornerShape(18.dp))
                     .padding(horizontal = 10.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
@@ -284,7 +284,7 @@ fun ReaderScreen(
                     value = urlText,
                     onValueChange = { urlText = it; editing = true },
                     singleLine = true,
-                    textStyle = MaterialTheme.typography.bodyMedium.copy(color = Tokens.Bg, fontSize = 13.sp),
+                    textStyle = MaterialTheme.typography.bodyMedium.copy(color = Tokens.OnChrome, fontSize = 13.sp),
                     cursorBrush = SolidColor(Tokens.Yellow),
                     keyboardOptions = KeyboardOptions(imeAction = ImeAction.Go),
                     keyboardActions = KeyboardActions(onGo = { editing = false; focus.clearFocus(); vm.load(urlText) }),
@@ -292,7 +292,7 @@ fun ReaderScreen(
                 )
             }
             Box {
-                IconButton(onClick = { menu = true }) { Icon(Icons.Filled.MoreVert, contentDescription = stringResource(UiR.string.cd_more), tint = Tokens.Bg) }
+                IconButton(onClick = { menu = true }) { Icon(Icons.Filled.MoreVert, contentDescription = stringResource(UiR.string.cd_more), tint = Tokens.OnChrome) }
                 DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
                     DropdownMenuItem(text = { Text(stringResource(UiR.string.reader_reload)) }, onClick = { menu = false; vm.reload() })
                     DropdownMenuItem(text = { Text(stringResource(if (ui.adBlockEnabled) UiR.string.reader_adblock_turn_off else UiR.string.reader_adblock_turn_on)) }, onClick = { menu = false; vm.toggleAdBlock() })
@@ -308,7 +308,7 @@ fun ReaderScreen(
                 }
             }
         }
-        HorizontalDivider(thickness = 1.dp, color = Tokens.InkRaised)
+        HorizontalDivider(thickness = 1.dp, color = Tokens.ChromeRaised)
 
         // ---- translate bar ("Translate page") -----------------------------------------------
         if (pageText.open) {
@@ -318,7 +318,7 @@ fun ReaderScreen(
                 onTranslate = { vm.pageText.translate() }, onShowOriginal = { vm.pageText.showOriginal() },
                 onClose = { vm.pageText.close() }, onDownloadPacks = { vm.pageText.downloadPacks() },
             )
-            HorizontalDivider(thickness = 1.dp, color = Tokens.InkRaised)
+            HorizontalDivider(thickness = 1.dp, color = Tokens.ChromeRaised)
         }
 
         // ---- blocked-requests strip --------------------------------------------------------
@@ -336,14 +336,14 @@ fun ReaderScreen(
                 )
                 IconButton(onClick = { vm.dismissStrip() }, modifier = Modifier.size(28.dp)) { Icon(Icons.Filled.Close, contentDescription = stringResource(UiR.string.cd_dismiss), tint = Tokens.InkFaint, modifier = Modifier.size(14.dp)) }
             }
-            HorizontalDivider(thickness = 1.dp, color = Tokens.InkRaised)
+            HorizontalDivider(thickness = 1.dp, color = Tokens.ChromeRaised)
         }
         }
         },
         bottom = {
         // ---- persistent bottom bar ----------------------------------------------------------
-        HorizontalDivider(thickness = 1.dp, color = Tokens.InkRaised)
-        Column(Modifier.fillMaxWidth().background(Tokens.Ink).navigationBarsPadding()) {
+        HorizontalDivider(thickness = 1.dp, color = Tokens.ChromeRaised)
+        Column(Modifier.fillMaxWidth().background(Tokens.Chrome).navigationBarsPadding()) {
             val failure = screen.failure
             // A Gemini model to offer in place of the one that failed. Never a request: the key's last model list and
             // what this app's own calls saw decide it (ReaderViewModel.alternativeModel).
@@ -406,7 +406,7 @@ fun ReaderScreen(
                                 else -> pluralStringResource(UiR.plurals.reader_patches, screen.patches.size, screen.patches.size)
                             },
                             style = MaterialTheme.typography.bodyMedium,
-                            color = if (screen.error != null && !screen.working) Tokens.Error else Tokens.Bg,
+                            color = if (screen.error != null && !screen.working) Tokens.Error else Tokens.OnChrome,
                         )
                         Text( vm.engineLabel(), style = MaterialTheme.typography.labelSmall, color = Tokens.InkFaint)
                     }
@@ -444,9 +444,9 @@ fun ReaderScreen(
             LoadBar(ui.progress, Modifier.align(Alignment.TopCenter))
             if (resumed) Text(
                 stringResource(UiR.string.reader_resumed),
-                style = MaterialTheme.typography.bodyMedium, color = Tokens.Bg,
+                style = MaterialTheme.typography.bodyMedium, color = Tokens.OnChrome,
                 modifier = Modifier.align(Alignment.BottomCenter).padding(16.dp)
-                    .background(Tokens.Ink, RoundedCornerShape(20.dp)).padding(horizontal = 16.dp, vertical = 8.dp),
+                    .background(Tokens.Chrome, RoundedCornerShape(20.dp)).padding(horizontal = 16.dp, vertical = 8.dp),
             )
         },
     )

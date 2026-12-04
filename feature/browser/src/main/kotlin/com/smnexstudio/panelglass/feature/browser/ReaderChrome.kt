@@ -74,7 +74,7 @@ internal fun ReaderChromeFrame(
 ) {
     BackHandler(enabled = clean) { onCleanChange(false) }
     ImmersiveSystemBars(hidden = clean)
-    Column(Modifier.fillMaxSize().background(com.smnexstudio.panelglass.core.ui.Tokens.Ink)) {
+    Column(Modifier.fillMaxSize().background(com.smnexstudio.panelglass.core.ui.Tokens.Chrome)) {
         AnimatedVisibility(visible = !clean, enter = fadeIn(tween(CHROME_FADE_MS)), exit = fadeOut(tween(CHROME_FADE_MS))) {
             Column(Modifier.fillMaxWidth()) { top() }
         }

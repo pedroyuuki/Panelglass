@@ -56,7 +56,7 @@ internal fun PageTranslateBar(
     var tgtSheet by remember { mutableStateOf(false) }
     val languages = remember { PageTranslator.languages().sortedBy { languageName(it) } }
 
-    Column(Modifier.fillMaxWidth().background(Tokens.Ink).padding(start = 12.dp, end = 4.dp, top = 4.dp, bottom = 6.dp)) {
+    Column(Modifier.fillMaxWidth().background(Tokens.Chrome).padding(start = 12.dp, end = 4.dp, top = 4.dp, bottom = 6.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             val src = s.srcTag?.let { languageName(it) }
                 ?: s.detectedTag?.let { stringResource(UiR.string.pt_detected, languageName(it)) }
@@ -114,11 +114,11 @@ private fun statusText(s: PageTextState): String = when {
 @Composable
 private fun LangChip(text: String, modifier: Modifier = Modifier, onClick: () -> Unit) {
     Row(
-        modifier.widthIn(max = 180.dp).clip(RoundedCornerShape(16.dp)).background(Tokens.InkRaised).clickable(onClick = onClick)
+        modifier.widthIn(max = 180.dp).clip(RoundedCornerShape(16.dp)).background(Tokens.ChromeRaised).clickable(onClick = onClick)
             .padding(start = 12.dp, end = 6.dp, top = 6.dp, bottom = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Text(text, style = MaterialTheme.typography.bodyMedium, color = Tokens.Bg, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
+        Text(text, style = MaterialTheme.typography.bodyMedium, color = Tokens.OnChrome, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
         Icon(Icons.Filled.ArrowDropDown, contentDescription = null, tint = Tokens.InkFaint, modifier = Modifier.size(18.dp))
     }
 }
