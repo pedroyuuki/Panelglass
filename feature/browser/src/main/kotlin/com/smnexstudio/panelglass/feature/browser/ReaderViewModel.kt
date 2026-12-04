@@ -511,17 +511,33 @@ class ReaderViewModel @Inject constructor(
      * read a marker as text. When markers were on screen, it waits (bounded) for a frame drawn without them first.
      */
     private suspend fun <T> withMarkersHidden(capture: suspend () -> T): T {
+        // A count, not a flag: a capture still finishing (cancelled) must not show the markers under a newer one.
+        capturingDepth++
         _screen.update { it.copy(capturing = true) }
         try {
             if (markersDrawn) {
                 val until = android.os.SystemClock.uptimeMillis() + MARKER_HIDE_WAIT_MS
                 while (markersDrawn && android.os.SystemClock.uptimeMillis() < until) delay(MARKER_FRAME_MS)
-                // That frame recorded without them still has to reach the screen.
-                delay(MARKER_FRAME_MS)
+                // That frame, recorded without them, still has to reach the window surface PixelCopy reads: two vsyncs.
+                repeat(2) { awaitVsync() }
             }
             return capture()
         } finally {
-            _screen.update { it.copy(capturing = false) }
+            if (--capturingDepth == 0) _screen.update { it.copy(capturing = false) }
+        }
+    }
+
+    /** Captures hiding the markers now (all on the main thread). */
+    private var capturingDepth = 0
+
+    /** The next display frame (bounded, in case no frame comes: the app is in the background). */
+    private suspend fun awaitVsync() = withContext(Dispatchers.Main) {
+        withTimeoutOrNull(MARKER_HIDE_WAIT_MS) {
+            suspendCancellableCoroutine<Unit> { cont ->
+                val cb = android.view.Choreographer.FrameCallback { if (cont.isActive) cont.resume(Unit) }
+                android.view.Choreographer.getInstance().postFrameCallback(cb)
+                cont.invokeOnCancellation { android.view.Choreographer.getInstance().removeFrameCallback(cb) }
+            }
         }
     }
 

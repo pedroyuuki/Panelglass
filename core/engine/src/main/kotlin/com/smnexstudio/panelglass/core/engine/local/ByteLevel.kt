@@ -18,8 +18,8 @@ object ByteLevel {
             put(if (printable) b.toChar() else (256 + n++).toChar(), b)
         }
     }
-    private const val SPACE = 'Ġ'   // Ġ
-    private const val NEWLINE = 'Ċ' // Ċ
+    internal const val SPACE = 'Ġ'   // Ġ
+    internal const val NEWLINE = 'Ċ' // Ċ
 
     fun repair(text: String): String {
         if (text.none { it.code in 0x80..0x143 }) return text

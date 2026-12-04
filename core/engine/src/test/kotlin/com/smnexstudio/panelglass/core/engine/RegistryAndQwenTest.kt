@@ -305,6 +305,20 @@ class RegistryAndQwenTest {
         return s.toByteArray(Charsets.UTF_8).joinToString("") { map.getValue(it.toInt() and 0xFF).toString() }
     }
 
+    /** A streamed line is shown with the text the repaired whole reply will give it, or not before the end. */
+    @Test
+    fun aStreamedLineWithAStandInWaitsUntilRepairWouldAgree() {
+        val items = listOf(RegionItem(0, "img", RegionKind.ENCLOSED, "文"), RegionItem(1, "img", RegionKind.ENCLOSED, "字"))
+        // Nothing decoded yet: repair leaves the Ġ, but a later line may make it a space. Not streamed.
+        assertEquals(emptyMap<Int, String>(), LocalLlmEngine.streamedItems("0: Hello,\u0120World\n1: Ca", items, Lang.EN))
+        // Once a multi-byte character was decoded, the Ġ is a space for good.
+        val decoded = "0: Hello,\u0120World\n1: Caf" + standIns("é") + "\n"
+        assertEquals(mapOf(0 to "Hello, World", 1 to "Café"), LocalLlmEngine.streamedItems(decoded, items, Lang.EN))
+        assertEquals(LocalPrompt.parse(ByteLevel.repair(decoded), items, Lang.EN), LocalLlmEngine.streamedItems(decoded, items, Lang.EN))
+        // Plain text streams as before.
+        assertEquals(mapOf(0 to "Hello."), LocalLlmEngine.streamedItems("0: Hello.\n1: Wh", items, Lang.EN))
+    }
+
     @Test
     fun byteLevelStandInsAreDecodedBack() {
         assertEquals("HIS NAME IS VANJé", ByteLevel.repair("HIS NAME IS VANJ" + standIns("é")))

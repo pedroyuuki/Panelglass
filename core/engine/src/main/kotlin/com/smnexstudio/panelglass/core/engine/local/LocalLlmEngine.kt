@@ -217,9 +217,11 @@ class LocalLlmEngine(
             val lines = soFar.count { it == '\n' }
             if (lines > closedLines) {
                 closedLines = lines
-                LocalPrompt.finishedItems(ByteLevel.repair(soFar), req.items, req.tgt).forEach { (i, t) -> send(i, t) }
+                streamedItems(soFar, req.items, req.tgt).forEach { (i, t) -> send(i, t) }
             }
-            LocalPrompt.replyComplete(soFar, req.items)
+            // This runs inside the runtime's native callback: nothing may escape it. On a failure the generation goes on
+            // to its own end, which parses everything.
+            try { LocalPrompt.replyComplete(soFar, req.items) } catch (e: Exception) { false }
         }
         val got = LocalPrompt.parse(reply, req.items, req.tgt)
         if (got.size < req.items.size) android.util.Log.i(TAG, "${model.name}: reply covered ${got.size}/${req.items.size} items")
@@ -274,6 +276,23 @@ class LocalLlmEngine(
 
     companion object {
         private const val TAG = "LocalLlmEngine"
+
+        /**
+         * The items of a reply still being generated that may be shown now: [LocalPrompt.finishedItems] of the reply
+         * as [ByteLevel.repair] leaves it, so with the same text the whole reply will give them. Nothing while the
+         * finished lines still hold a space or newline stand-in (`Ġ`, `Ċ`): repair turns those only once a multi-byte
+         * character somewhere in the reply was decoded, which a later line may still bring, so those items wait for the
+         * end of the reply. Never throws (it runs on the runtime's native callback thread): a failure is "nothing yet".
+         */
+        internal fun streamedItems(soFar: String, items: List<RegionItem>, tgt: Lang): Map<Int, String> = try {
+            val text = ByteLevel.repair(soFar)
+            val closed = text.lastIndexOf('\n')
+            if (closed < 0 || text.substring(0, closed).any { it == ByteLevel.SPACE || it == ByteLevel.NEWLINE }) emptyMap()
+            else LocalPrompt.finishedItems(text, items, tgt)
+        } catch (e: Exception) {
+            emptyMap()
+        }
+
         /** Upper bound on items per generation call, whatever the token budget says. */
         const val CHUNK = 12
         /** Slack kept free at the end of the cache so the last line is never the one that gets cut. */

@@ -416,7 +416,10 @@ class SettingsViewModel @Inject constructor(
     /** Drops every cached translated page and every remembered bubble; the reader makes them again as pages are read. */
     fun clearPageCache() = viewModelScope.launch {
         patchCache.clear()
-        memo.clear()
+        // A database that cannot be written now (full, locked) must not crash Settings; the page cache is cleared anyway.
+        try { memo.clear() } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (e: Exception) {
+            android.util.Log.w("SettingsViewModel", "Translation memo not cleared: ${e::class.simpleName}")
+        }
         storageJob?.join()
         loadStorage()
     }

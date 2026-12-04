@@ -218,7 +218,9 @@ private fun DrawScope.drawMarker(x: Float, y: Float, w: Float, h: Float, alpha: 
     val out = MarkerSpec.GAP_DP.dp.toPx() + stroke / 2
     val left = x - out; val top = y - out; val right = x + w + out; val bottom = y + h + out
     val bw = MarkerSpec.BADGE_W_DP.dp.toPx(); val bh = MarkerSpec.BADGE_H_DP.dp.toPx()
-    if (right + bw < 0 || bottom < 0 || left > size.width || top - bh - stroke > size.height) return false
+    // Off screen only when nothing of it is: the halo reaches 1.25 strokes beyond the ring, the badge sits above it.
+    val halo = stroke * 1.25f
+    if (right + maxOf(halo, bw / 2) < 0 || bottom + halo < 0 || left - halo > size.width || top - halo - bh - stroke > size.height) return false
     val corner = CornerRadius(MarkerSpec.CORNER_DP.dp.toPx())
     val ring = Size(right - left, bottom - top)
     drawRoundRect(Color.Black.copy(alpha = alpha * 0.5f), Offset(left, top), ring, corner, style = Stroke(stroke * 2.5f))
