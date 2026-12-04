@@ -363,7 +363,7 @@ internal fun <T> List<T>.moved(from: Int, to: Int): List<T> {
 internal fun Badge(text: String, modifier: Modifier = Modifier, strong: Boolean = false) {
     Text(
         text, fontFamily = Jakarta, fontWeight = FontWeight.W700, fontSize = 10.5.sp,
-        color = if (strong) Tokens.Ink else Tokens.InkSoft,
+        color = if (strong) Tokens.OnYellow else Tokens.InkSoft,
         modifier = modifier.clip(RoundedCornerShape(6.dp)).background(if (strong) Tokens.Yellow else Tokens.Card).padding(horizontal = 6.dp, vertical = 2.dp),
     )
 }

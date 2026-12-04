@@ -307,7 +307,7 @@ private fun NewMangaTile(onClick: () -> Unit) {
         }
         Column(Modifier.matchParentSize(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
             Box(Modifier.size(34.dp).clip(CircleShape).background(Tokens.Yellow), contentAlignment = Alignment.Center) {
-                Icon(Icons.Filled.Add, contentDescription = null, tint = Tokens.Ink)
+                Icon(Icons.Filled.Add, contentDescription = null, tint = Tokens.OnYellow)
             }
             Spacer(Modifier.height(8.dp))
             Text(stringResource(UiR.string.studio_new_manga), fontFamily = Jakarta, fontWeight = FontWeight.W700, fontSize = 12.5.sp, color = Tokens.Ink, textAlign = TextAlign.Center)

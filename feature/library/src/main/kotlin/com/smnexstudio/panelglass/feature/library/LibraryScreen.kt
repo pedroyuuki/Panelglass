@@ -406,7 +406,7 @@ internal fun SiteCard(site: Site, onOpen: () -> Unit, onFavorite: () -> Unit, on
                     .padding(end = 4.dp)
                     .size(6.dp)
                     .clip(CircleShape)
-                    .background(Color(0xFF3A4562)),
+                    .background(Tokens.Yellow),
             )
         }
         IconButton(onClick = onFavorite, modifier = Modifier.size(40.dp)) {
@@ -415,7 +415,7 @@ internal fun SiteCard(site: Site, onOpen: () -> Unit, onFavorite: () -> Unit, on
                 contentDescription = stringResource(if (site.favorite) UiR.string.cd_unfavorite else UiR.string.cd_favorite),
                 modifier = Modifier.size(20.dp),
                 tint = if (site.favorite) {
-                    if (theme == com.smnexstudio.panelglass.core.model.AppTheme.PAPER_INK) Color(0xFF3A4562) else Tokens.Orange
+                    if (theme == com.smnexstudio.panelglass.core.model.AppTheme.PAPER_INK) Tokens.Yellow else Tokens.Orange
                 } else Tokens.InkFaint,
             )
         }

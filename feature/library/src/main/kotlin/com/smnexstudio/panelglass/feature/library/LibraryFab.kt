@@ -100,8 +100,8 @@ internal fun LibraryFab(
                     onClick = { if (addsDirectly) onAddSite() else open = !open },
                     shape = CircleShape,
                     containerColor = Tokens.Yellow,
-                    contentColor = Tokens.Ink,
-                    modifier = if (theme == AppTheme.PANEL_POP) Modifier.border(2.5.dp, Color(0xFF111318), CircleShape) else Modifier,
+                    contentColor = Tokens.OnYellow,
+                    modifier = if (theme == AppTheme.PANEL_POP) Modifier.border(2.5.dp, Tokens.Outline, CircleShape) else Modifier,
                 ) {
                     Icon(
                         Icons.Filled.Add,
@@ -133,7 +133,7 @@ private fun SpeedDialAction(label: String, icon: ImageVector, onClick: () -> Uni
             contentAlignment = Alignment.Center,
         ) {
             // The label carries the name; this icon is decoration.
-            Icon(icon, contentDescription = null, tint = Tokens.Ink, modifier = Modifier.size(22.dp))
+            Icon(icon, contentDescription = null, tint = Tokens.OnYellow, modifier = Modifier.size(22.dp))
         }
     }
 }

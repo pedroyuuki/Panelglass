@@ -323,7 +323,7 @@ private fun Hero(m: Manga, cover: MangaCover, onChangeCover: () -> Unit) {
                 Modifier.align(Alignment.BottomEnd).padding(6.dp).size(36.dp).clip(CircleShape).background(Tokens.Yellow)
                     .border(2.dp, Tokens.Card, CircleShape).clickable(onClick = onChangeCover),
                 contentAlignment = Alignment.Center,
-            ) { Icon(Icons.Outlined.PhotoCamera, contentDescription = stringResource(UiR.string.studio_cover_title), tint = Tokens.Ink, modifier = Modifier.size(18.dp)) }
+            ) { Icon(Icons.Outlined.PhotoCamera, contentDescription = stringResource(UiR.string.studio_cover_title), tint = Tokens.OnYellow, modifier = Modifier.size(18.dp)) }
         }
         Spacer(Modifier.width(16.dp))
         Column(Modifier.weight(1f)) {
@@ -381,7 +381,7 @@ private fun LangChips(m: Manga) {
     Row(Modifier.semantics(mergeDescendants = true) { contentDescription = pair }, verticalAlignment = Alignment.CenterVertically) {
         LangChip(m.srcLang.code.uppercase(), Tokens.Ink, Tokens.Card)
         Icon(Icons.AutoMirrored.Filled.ArrowForward, contentDescription = null, tint = Tokens.InkSoft, modifier = Modifier.padding(horizontal = 8.dp).size(16.dp))
-        LangChip(m.tgtLang.code.uppercase(), Tokens.Yellow, Tokens.Ink)
+        LangChip(m.tgtLang.code.uppercase(), Tokens.Yellow, Tokens.OnYellow)
     }
 }
 
@@ -455,7 +455,7 @@ private fun SummaryCard(m: Manga, onEdit: () -> Unit, onChangeCover: () -> Unit)
 @Composable
 private fun BigButton(text: String, icon: ImageVector, filled: Boolean, modifier: Modifier, enabled: Boolean = true, onClick: () -> Unit) {
     val shape = RoundedCornerShape(50)
-    val fg = if (enabled) Tokens.Ink else Tokens.InkFaint
+    val fg = if (!enabled) Tokens.InkFaint else if (filled) Tokens.OnYellow else Tokens.Ink
     Row(
         modifier.height(50.dp).clip(shape)
             .then(if (filled) Modifier.background(if (enabled) Tokens.Yellow else Tokens.Border) else Modifier.border(1.5.dp, fg, shape))
@@ -483,7 +483,7 @@ private fun ChapterRow(c: ChapterSummary, file: (String) -> File, onOpen: () -> 
                 if (c.pageCount > 0 && c.reviewedCount == c.pageCount) {
                     Spacer(Modifier.width(6.dp))
                     Box(Modifier.size(18.dp).clip(CircleShape).background(Tokens.Yellow), contentAlignment = Alignment.Center) {
-                        Icon(Icons.Filled.Check, contentDescription = stringResource(UiR.string.studio_stat_reviewed), tint = Tokens.Ink, modifier = Modifier.size(12.dp))
+                        Icon(Icons.Filled.Check, contentDescription = stringResource(UiR.string.studio_stat_reviewed), tint = Tokens.OnYellow, modifier = Modifier.size(12.dp))
                     }
                 }
             }

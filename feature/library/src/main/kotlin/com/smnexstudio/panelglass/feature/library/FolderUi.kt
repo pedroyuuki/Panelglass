@@ -156,7 +156,7 @@ internal fun RootDropRow(highlighted: Boolean, modifier: Modifier = Modifier) {
             .background(if (highlighted) Tokens.Yellow else Tokens.YellowTint),
         contentAlignment = Alignment.Center,
     ) {
-        Text(stringResource(UiR.string.folder_remove_drop), fontFamily = Jakarta, fontWeight = FontWeight.W700, fontSize = 14.sp, color = Tokens.Ink)
+        Text(stringResource(UiR.string.folder_remove_drop), fontFamily = Jakarta, fontWeight = FontWeight.W700, fontSize = 14.sp, color = if (highlighted) Tokens.OnYellow else Tokens.Ink)
     }
 }
 

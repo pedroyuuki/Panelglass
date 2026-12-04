@@ -103,7 +103,7 @@ internal fun EditorHeader(tab: EditorTab, onTab: (EditorTab) -> Unit, index: Int
             }
             Row(Modifier.weight(1f), horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
                 if (index >= 0) Box(Modifier.size(24.dp).clip(CircleShape).background(Tokens.Yellow), contentAlignment = Alignment.Center) {
-                    Text("${index + 1}", fontFamily = Jakarta, fontWeight = FontWeight.W800, fontSize = 12.sp, color = Tokens.Ink)
+                    Text("${index + 1}", fontFamily = Jakarta, fontWeight = FontWeight.W800, fontSize = 12.sp, color = Tokens.OnYellow)
                 }
                 Spacer(Modifier.width(8.dp))
                 Text(
@@ -158,7 +158,7 @@ internal fun kindName(b: Bubble): String = stringResource(
 private fun LangBadge(lang: Lang, target: Boolean = false) {
     Text(
         lang.code.substringBefore('-').uppercase(), fontFamily = Jakarta, fontWeight = FontWeight.W800, fontSize = 10.sp,
-        color = if (target) Tokens.Ink else Tokens.Card,
+        color = if (target) Tokens.OnYellow else Tokens.Card,
         modifier = Modifier.clip(RoundedCornerShape(5.dp)).background(if (target) Tokens.Yellow else Tokens.Ink).padding(horizontal = 5.dp, vertical = 2.dp),
     )
 }
@@ -339,7 +339,7 @@ internal fun ProofreadTab(all: List<Bubble>, texts: (Bubble) -> BubbleTexts, sel
                     Modifier.size(24.dp).clip(CircleShape).background(if (sel) Tokens.Yellow else Tokens.Ink.copy(alpha = 0.08f)),
                     contentAlignment = Alignment.Center,
                 ) {
-                    Text(numbers[b.id]?.toString() ?: "–", fontFamily = Jakarta, fontWeight = FontWeight.W800, fontSize = 12.sp, color = Tokens.Ink)
+                    Text(numbers[b.id]?.toString() ?: "–", fontFamily = Jakarta, fontWeight = FontWeight.W800, fontSize = 12.sp, color = if (sel) Tokens.OnYellow else Tokens.Ink)
                 }
                 Spacer(Modifier.width(10.dp))
                 Column(Modifier.weight(1f)) {
