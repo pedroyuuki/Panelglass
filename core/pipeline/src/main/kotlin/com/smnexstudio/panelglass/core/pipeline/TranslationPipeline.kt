@@ -5,6 +5,7 @@ import android.graphics.Bitmap
 import com.smnexstudio.panelglass.core.data.cache.CachedPage
 import com.smnexstudio.panelglass.core.data.cache.PatchCache
 import com.smnexstudio.panelglass.core.data.repo.GlossaryRepository
+import com.smnexstudio.panelglass.core.data.repo.TranslationMemoRepository
 import com.smnexstudio.panelglass.core.engine.BatchingTranslator
 import com.smnexstudio.panelglass.core.engine.EngineRegistry
 import com.smnexstudio.panelglass.core.engine.PromptParts
@@ -23,6 +24,7 @@ import com.smnexstudio.panelglass.core.model.ReadState
 import com.smnexstudio.panelglass.core.model.RegionKind
 import com.smnexstudio.panelglass.core.model.SfxMode
 import com.smnexstudio.panelglass.core.model.SkipReason
+import com.smnexstudio.panelglass.core.model.TextNorm
 import com.smnexstudio.panelglass.core.model.TextRegion
 import com.smnexstudio.panelglass.core.model.TranslateConfig
 import com.smnexstudio.panelglass.core.ocr.TextDetector
@@ -104,9 +106,10 @@ class TranslationPipeline @Inject constructor(
     private val glossary: GlossaryRepository,
     private val registry: EngineRegistry,
     private val gates: StageGates,
+    private val memo: TranslationMemoRepository,
 ) {
     private val detection = DetectionStage(detector)
-    /** Patch-cache writes: they encode every patch's WEBP, which nothing on screen waits for. */
+    /** Patch-cache and memo writes: nothing on screen waits for them (a patch's WEBP encoding above all). */
     private val cacheWrites = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val series = SeriesResolver(glossary)
     /** The reader's per-group translate cap ([STAGE_TIMEOUT_MS]); tests shorten it. */
@@ -230,7 +233,7 @@ class TranslationPipeline @Inject constructor(
             // ---- translate + render --------------------------------------------------------------
             val patches = ArrayList<Patch>()
             var renderMs = 0L
-            val outcome = translateGroups(regions, crops, cfg, priorContext, started, onStage) { ready, translated ->
+            val outcome = translateGroups(regions, crops, cfg, priorContext, started, onStage, memo = MemoUse(bypassCache)) { ready, translated ->
                 // ---- render + encode: the engine call is spent, so these regions are finished even if cancelled --
                 val renderStart = elapsed(started)
                 withContext(NonCancellable) {
@@ -288,6 +291,9 @@ class TranslationPipeline @Inject constructor(
         }
     }
 
+    /** The reader's use of the translation memo: [bypass] (Re-translate) skips reading it, and overwrites what it makes. */
+    private class MemoUse(val bypass: Boolean)
+
     /** What [translateGroups] did: one translation per region (null = none) and where the time went. */
     private class GroupsOutcome(val translated: Array<String?>, val translateStart: Long, val translateMs: Long, val groups: Int, val context: List<ContextPair>)
 
@@ -298,10 +304,14 @@ class TranslationPipeline @Inject constructor(
      * is final (the reader renders them at once): each region the engine streams ahead of its call's end, then the
      * rest of the group when the call returns; every region exactly once, its [translated] entry already set. Unread
      * regions are swapped in [regions] for what the engine read. [cfg] is already resolved by [SeriesResolver.resolve].
+     *
+     * With [memo] (the reader), a region whose text was translated before with the same settings ([memoKey]) gets
+     * that translation and is ready before any engine call starts; only the others are sent, and a group with
+     * nothing left to send makes no call. What the engine returns is remembered, off the critical path.
      */
     private suspend fun translateGroups(
         regions: MutableList<TextRegion>, crops: Map<Int, Bitmap>, cfg: TranslateConfig, priorContext: List<ContextPair>,
-        started: Long, onStage: (Stage) -> Unit, timeoutMs: Long = stageTimeoutMs,
+        started: Long, onStage: (Stage) -> Unit, timeoutMs: Long = stageTimeoutMs, memo: MemoUse? = null,
         onReady: suspend (ready: List<Int>, translated: Array<String?>) -> Unit,
     ): GroupsOutcome {
         val groups = if (cfg.engineId.isLocalLlm && regions.size > LOCAL_GROUP)
@@ -314,13 +324,32 @@ class TranslationPipeline @Inject constructor(
             fresh.forEach { done[it] = true }
             onReady(fresh, translated)
         }
+        // ---- the memo: what was translated before is lettered now, before any engine call ----------------------
+        val memoKeys: Map<Int, String> =
+            if (memo == null) emptyMap() else regions.indices.filter { memoable(regions[it]) }.associateWith { memoKey(regions[it], cfg) }
+        val hits = HashMap<Int, String>()
+        if (memo != null && !memo.bypass && memoKeys.isNotEmpty()) {
+            val found = memoRead { this.memo.lookup(memoKeys.values) }
+            for ((idx, key) in memoKeys) found[key]?.let { hits[idx] = it }
+        }
+        if (hits.isNotEmpty()) {
+            hits.forEach { (idx, t) -> translated[idx] = t }
+            ready(hits.keys.sorted())
+            val used = hits.keys.map { memoKeys.getValue(it) }
+            cacheWrites.launch { runCatching { this@TranslationPipeline.memo.touch(used) } }
+        }
         var context = priorContext
         var translateStart = -1L; var translateMs = 0L
         for (group in groups) {
-            val groupCrops = group.withIndex().mapNotNull { (k, idx) -> crops[idx]?.let { k to it } }.toMap()
+            val send = group.filter { it !in hits }
+            if (send.isEmpty()) {
+                context = (context + group.mapNotNull { idx -> translated[idx]?.let { ContextPair(regions[idx].text, it) } }).takeLast(PromptParts.CONTEXT_LINES)
+                continue
+            }
+            val groupCrops = send.withIndex().mapNotNull { (k, idx) -> crops[idx]?.let { k to it } }.toMap()
             // Streamed items, from the engine's thread to this coroutine: rendering never happens on the runtime's thread.
             val early = Channel<Pair<Int, Reading>>(Channel.UNLIMITED)
-            val job = TranslateJob("", cfg, group.map { regions[it] }, groupCrops, context, immediate = true, onItem = { k, r -> early.trySend(group[k] to r) })
+            val job = TranslateJob("", cfg, send.map { regions[it] }, groupCrops, context, immediate = true, onItem = { k, r -> early.trySend(send[k] to r) })
             val out = coroutineScope {
                 val call = async {
                     try {
@@ -356,10 +385,19 @@ class TranslationPipeline @Inject constructor(
                 }
                 call.await()
             }
-            group.forEachIndexed { k, idx ->
+            send.forEachIndexed { k, idx ->
                 translated[idx] = out[k]?.text?.takeIf { it.isNotBlank() }
                 // What the engine read replaces the placeholder: continuity context, the dump, and the glyph size.
                 if (regions[idx].unread) regions[idx] = withReading(regions[idx], out[k]?.source, cfg.src)
+            }
+            if (memo != null) {
+                // An engine that gave nothing back is answered with the source text: that is not a translation to keep.
+                val learned = send.mapNotNull { idx ->
+                    val key = memoKeys[idx] ?: return@mapNotNull null
+                    val t = translated[idx]?.takeIf { it != regions[idx].text.trim() } ?: return@mapNotNull null
+                    key to t
+                }.toMap()
+                if (learned.isNotEmpty()) cacheWrites.launch { runCatching { this@TranslationPipeline.memo.store(learned) } }
             }
             ready(group)
             context = (context + group.mapNotNull { idx -> translated[idx]?.takeIf { it.isNotBlank() }?.let { ContextPair(regions[idx].text, it) } }).takeLast(PromptParts.CONTEXT_LINES)
@@ -474,6 +512,13 @@ class TranslationPipeline @Inject constructor(
 
     private fun elapsed(started: Long) = System.currentTimeMillis() - started
 
+    /** A memo read that fails (a locked or broken database) is a miss, never the image's failure. */
+    private suspend fun memoRead(block: suspend () -> Map<String, String>): Map<String, String> =
+        try { block() } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (e: Exception) {
+            android.util.Log.w(TAG, "Memo read failed: ${e::class.simpleName}")
+            emptyMap()
+        }
+
     /**
      * Per-stage hard cap. Wrapping the whole image instead would count time spent waiting for a
      * permit or for the single-session on-device runtime, and one slow call would then fail every image
@@ -502,6 +547,29 @@ class TranslationPipeline @Inject constructor(
             val glyph = kotlin.math.sqrt(b.width.toFloat() * b.height / (chars * perChar)).coerceIn(8f, maxOf(8f, minOf(b.width, b.height).toFloat()))
             return region.copy(text = text, state = read, lines = region.lines.map { it.copy(text = text, fontSizePx = glyph, state = read) })
         }
+
+        /**
+         * Regions the memo serves: text read on the device (an unread region has none until the engine reads it), and
+         * not a sound effect (the SFX dictionary and cache already answer those).
+         */
+        internal fun memoable(r: TextRegion): Boolean = !r.unread && !r.unreadable && r.kind != RegionKind.SFX && r.text.isNotBlank()
+
+        /**
+         * The memo key of [region] under [cfg] (resolved: its glossary and notes are in [SeriesResolver.digest]): the
+         * normalised text, dialogue or sound effect, the languages, engine, model and [MEMO_VERSION]. The continuity
+         * context is not part of it: the same line gets the same translation.
+         */
+        internal fun memoKey(region: TextRegion, cfg: TranslateConfig): String {
+            val kind = if (region.kind == RegionKind.SFX) "sfx" else "dialogue"
+            val text = listOf(
+                MEMO_VERSION.toString(), TextNorm.memoText(region.text), kind, cfg.src.code, cfg.tgt.code, cfg.engineId.name,
+                cfg.model.orEmpty(), SeriesResolver.digest(cfg),
+            ).joinToString("\u0000")
+            return MessageDigest.getInstance("SHA-256").digest(text.toByteArray()).joinToString("") { "%02x".format(it) }
+        }
+
+        /** Bump whenever a prompt changes, so translations made with the old one are not served from the memo. */
+        const val MEMO_VERSION = 1
 
         /** Bump whenever rendering changes so stale patches are not served from the disk cache. */
         const val PIPELINE_VERSION = 15

@@ -11,6 +11,7 @@ import com.smnexstudio.panelglass.core.data.block.BlockListUpdater
 import com.smnexstudio.panelglass.core.data.db.GlossarySummary
 import com.smnexstudio.panelglass.core.data.repo.GlossaryRepository
 import com.smnexstudio.panelglass.core.data.cache.PatchCache
+import com.smnexstudio.panelglass.core.data.repo.TranslationMemoRepository
 import androidx.lifecycle.viewModelScope
 import com.smnexstudio.panelglass.core.data.prefs.SettingsRepository
 import com.smnexstudio.panelglass.core.data.repo.HistoryRepository
@@ -166,6 +167,7 @@ class SettingsViewModel @Inject constructor(
     private val glossary: GlossaryRepository,
     private val blockLists: BlockListUpdater,
     private val backups: AppBackup,
+    private val memo: TranslationMemoRepository,
 ) : ViewModel() {
     val settings: StateFlow<Settings> = repo.settings.stateIn(viewModelScope, SharingStarted.Eagerly, Settings())
     val keys: StateFlow<Set<EngineId>> = registry.observeKeys().stateIn(viewModelScope, SharingStarted.Eagerly, emptySet())
@@ -407,12 +409,14 @@ class SettingsViewModel @Inject constructor(
     fun loadStorage(): Job = storageJob?.takeIf { it.isActive } ?: viewModelScope.launch {
         val studioList = studio.storage()
         studioStorage.value = studioList
-        measured.value = studioList.sumOf { it.bytes } to patchCache.sizeBytes()
+        // The page cache and the translation memo are one "translated pages" cache to the user.
+        measured.value = studioList.sumOf { it.bytes } to patchCache.sizeBytes() + runCatching { memo.sizeBytes() }.getOrDefault(0L)
     }.also { storageJob = it }
 
-    /** Drops every cached translated page; the reader makes them again as pages are read. */
+    /** Drops every cached translated page and every remembered bubble; the reader makes them again as pages are read. */
     fun clearPageCache() = viewModelScope.launch {
         patchCache.clear()
+        memo.clear()
         storageJob?.join()
         loadStorage()
     }

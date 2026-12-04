@@ -13,6 +13,7 @@ import com.smnexstudio.panelglass.core.data.download.SystemDownloads
 import com.smnexstudio.panelglass.core.data.prefs.SettingsRepository
 import com.smnexstudio.panelglass.core.data.repo.GlossaryRepository
 import com.smnexstudio.panelglass.core.data.repo.SfxCacheRepository
+import com.smnexstudio.panelglass.core.data.repo.TranslationMemoRepository
 import com.smnexstudio.panelglass.core.data.secure.BlobCrypto
 import com.smnexstudio.panelglass.core.data.secure.SecureKeyStore
 import com.smnexstudio.panelglass.core.engine.BatchingTranslator
@@ -87,6 +88,7 @@ class TranslationPipelineTest {
     private lateinit var root: File
     private lateinit var cache: PatchCache
     private lateinit var glossary: GlossaryRepository
+    private lateinit var memo: TranslationMemoRepository
     private lateinit var pipeline: TranslationPipeline
     private lateinit var locals: LocalEngines
     private val detector = ScriptedDetector()
@@ -106,10 +108,11 @@ class TranslationPipelineTest {
         )
         cache = PatchCache(File(root, "patches"))
         glossary = GlossaryRepository(db)
+        memo = TranslationMemoRepository(db)
         pipeline = TranslationPipeline(
             context, detector, RegionRenderer(TextEraser(), PatchEncoder()),
             BatchingTranslator(registry, SfxDictionary(context), SfxCacheRepository(db)),
-            cache, glossary, registry, StageGates(),
+            cache, glossary, registry, StageGates(), memo,
         )
         useRunner(EchoRunner())
     }
@@ -187,10 +190,13 @@ class TranslationPipelineTest {
     /** Answers every numbered line with `n: T:<text>`; [calls] counts translations, not the model's warm-up. */
     private class EchoRunner : LlmRunner {
         var calls = 0
+        /** Every user turn it was given (the numbered payloads). */
+        val payloads = ArrayList<String>()
         private val item = Regex("(?m)^(\\d+): (?:\\(SFX\\) )?(.*)$")
         override suspend fun complete(prompt: ChatPrompt): String {
             if (prompt.user == WARM_UP) return "OK"
             calls++
+            payloads += prompt.user
             return item.findAll(prompt.user).joinToString("\n") { m -> "${m.groupValues[1]}: T:${m.groupValues[2]}" }
         }
     }
@@ -373,6 +379,56 @@ class TranslationPipelineTest {
         assertEquals("each bubble once", 5, patches.map { it.xPct to it.yPct }.toSet().size)
         assertEquals(ref.map { it.xPct to it.yPct }.toSet(), patches.map { it.xPct to it.yPct }.toSet())
         assertEquals(expected.contextPairs, got.contextPairs)
+    }
+
+    /** The same art with one sampled pixel changed: the patch cache (keyed by pixels) misses it, the memo does not. */
+    private fun Bitmap.touched(): Bitmap = copy(Bitmap.Config.ARGB_8888, true).apply { setPixel(0, 0, Color.RED) }
+
+    /** The memo is written in the background after each group: wait until it holds [n] entries. */
+    private suspend fun awaitMemo(n: Int) = withTimeout(30_000) { while (memo.count() < n) delay(20) }
+
+    @Test fun aBubbleTranslatedBeforeIsLetteredFromTheMemoWithoutTheEngine() = runBlocking<Unit> {
+        val runner = EchoRunner().also { useRunner(it) }
+        val bmp = page()
+        val (first, _) = run(bmp)
+        awaitMemo(1)
+        val (second, patches) = run(bmp.touched())
+        assertFalse("not the patch cache", second.getOrThrow().fromCache)
+        assertEquals("no second engine call", 1, runner.calls)
+        assertEquals(1, patches.size)
+        assertEquals(first.getOrThrow().contextPairs, second.getOrThrow().contextPairs)
+    }
+
+    @Test fun onlyTheBubblesTheMemoMissesGoToTheEngine() = runBlocking<Unit> {
+        val runner = EchoRunner().also { useRunner(it) }
+        detector.balloons = many(3)
+        run(pageOf(many(3)))
+        awaitMemo(3)
+        runner.payloads.clear()
+        detector.balloons = many(5)
+        val (r, patches) = run(pageOf(many(5)))
+        assertEquals(5, r.getOrThrow().regionCount)
+        assertEquals(5, patches.size)
+        val sent = runner.payloads.joinToString("\n")
+        assertTrue("got $sent", "line 3" in sent && "line 4" in sent)
+        (0..2).forEach { assertFalse("line $it was remembered", "line $it" in sent) }
+        // Every bubble remembered now: groups with nothing left to send make no call at all.
+        awaitMemo(5)
+        val calls = runner.calls
+        val (again, more) = run(pageOf(many(5)).touched())
+        assertEquals(calls, runner.calls)
+        assertEquals(5, more.size)
+        assertEquals((0..4).map { "line $it" to "T:line $it" }.toSet(), again.getOrThrow().contextPairs.map { it.source to it.translation }.toSet())
+    }
+
+    @Test fun reTranslateIgnoresTheMemoAndOverwritesIt() = runBlocking<Unit> {
+        val runner = EchoRunner().also { useRunner(it) }
+        val bmp = page()
+        run(bmp)
+        awaitMemo(1)
+        run(bmp.touched(), bypass = true)
+        assertEquals(2, runner.calls)
+        assertEquals(1, memo.count())
     }
 
     private companion object {

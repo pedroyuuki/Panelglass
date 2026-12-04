@@ -15,6 +15,7 @@ import com.smnexstudio.panelglass.core.model.Lang
 import com.smnexstudio.panelglass.core.model.SeriesNotes
 import com.smnexstudio.panelglass.core.model.SfxCacheEntry
 import com.smnexstudio.panelglass.core.model.Site
+import com.smnexstudio.panelglass.core.model.TranslationMemoEntry
 import kotlinx.coroutines.flow.Flow
 
 /** [GlossaryDao.observeSummary]'s row: series with a glossary, and their terms together. */
@@ -143,6 +144,32 @@ interface SfxCacheDao {
     suspend fun putAll(entries: List<SfxCacheEntry>)
 
     @Query("DELETE FROM sfx_cache")
+    suspend fun clear()
+}
+
+@Dao
+interface TranslationMemoDao {
+    @Query("SELECT * FROM translation_memo WHERE `key` IN (:keys)")
+    suspend fun getAll(keys: List<String>): List<TranslationMemoEntry>
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun putAll(entries: List<TranslationMemoEntry>)
+
+    @Query("UPDATE translation_memo SET usedAt = :now WHERE `key` IN (:keys)")
+    suspend fun touch(keys: List<String>, now: Long)
+
+    @Query("SELECT COUNT(*) FROM translation_memo")
+    suspend fun count(): Int
+
+    /** The [n] least recently used entries go. */
+    @Query("DELETE FROM translation_memo WHERE `key` IN (SELECT `key` FROM translation_memo ORDER BY usedAt ASC LIMIT :n)")
+    suspend fun evictOldest(n: Int)
+
+    /** About what the rows take: their text in UTF-8 plus the timestamp. */
+    @Query("SELECT COALESCE(SUM(LENGTH(CAST(`key` AS BLOB)) + LENGTH(CAST(translated AS BLOB)) + 8), 0) FROM translation_memo")
+    suspend fun bytes(): Long
+
+    @Query("DELETE FROM translation_memo")
     suspend fun clear()
 }
 

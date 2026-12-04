@@ -15,14 +15,16 @@ import com.smnexstudio.panelglass.core.model.SeriesNotes
 import com.smnexstudio.panelglass.core.model.SfxCacheEntry
 import com.smnexstudio.panelglass.core.model.Site
 import com.smnexstudio.panelglass.core.model.StudioPage
+import com.smnexstudio.panelglass.core.model.TranslationMemoEntry
 import com.smnexstudio.panelglass.core.model.UserFont
 
 @Database(
     entities = [
         Site::class, SfxCacheEntry::class, GlossaryEntry::class, HistoryEntry::class,
         Manga::class, Chapter::class, StudioPage::class, Bubble::class, UserFont::class, SeriesNotes::class, Folder::class,
+        TranslationMemoEntry::class,
     ],
-    version = 6,
+    version = 7,
     exportSchema = false,
 )
 @TypeConverters(StudioConverters::class)
@@ -30,6 +32,7 @@ abstract class PanelglassDb : RoomDatabase() {
     abstract fun sites(): SiteDao
     abstract fun folders(): FolderDao
     abstract fun sfxCache(): SfxCacheDao
+    abstract fun translationMemo(): TranslationMemoDao
     abstract fun glossary(): GlossaryDao
     abstract fun seriesNotes(): SeriesNotesDao
     abstract fun history(): HistoryDao
@@ -38,7 +41,7 @@ abstract class PanelglassDb : RoomDatabase() {
 
     companion object {
         /** Every migration, in order. A version without a path here is rebuilt empty (`fallbackToDestructiveMigration`). */
-        val MIGRATIONS: Array<Migration> get() = arrayOf(MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6)
+        val MIGRATIONS: Array<Migration> get() = arrayOf(MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7)
     }
 }
 
@@ -86,5 +89,12 @@ val MIGRATION_5_6 = object : Migration(5, 6) {
         db.execSQL("ALTER TABLE `sites` ADD COLUMN `lastAnchorOffset` REAL")
         db.execSQL("ALTER TABLE `sites` ADD COLUMN `lastScrollFraction` REAL")
         db.execSQL("CREATE TABLE IF NOT EXISTS `folders` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `name` TEXT NOT NULL, `sortOrder` INTEGER NOT NULL, `createdAt` INTEGER NOT NULL)")
+    }
+}
+
+/** 6 → 7: the translation memo (source text → translation), a cache: nothing existing changes. Room's own SQL. */
+val MIGRATION_6_7 = object : Migration(6, 7) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL("CREATE TABLE IF NOT EXISTS `translation_memo` (`key` TEXT NOT NULL, `translated` TEXT NOT NULL, `usedAt` INTEGER NOT NULL, PRIMARY KEY(`key`))")
     }
 }

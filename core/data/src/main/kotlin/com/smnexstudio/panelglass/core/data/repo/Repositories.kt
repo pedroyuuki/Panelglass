@@ -12,6 +12,7 @@ import com.smnexstudio.panelglass.core.model.HistoryEntry
 import com.smnexstudio.panelglass.core.model.SeriesNotes
 import com.smnexstudio.panelglass.core.model.SfxCacheEntry
 import com.smnexstudio.panelglass.core.model.Site
+import com.smnexstudio.panelglass.core.model.TranslationMemoEntry
 import com.smnexstudio.panelglass.core.model.TranslationNotes
 import kotlinx.coroutines.flow.Flow
 import javax.inject.Inject
@@ -110,6 +111,50 @@ class SfxCacheRepository @Inject constructor(private val db: PanelglassDb) {
     }
 
     suspend fun clear() = db.sfxCache().clear()
+}
+
+/**
+ * Source text → translation, so a bubble already translated is never sent to the engine again (the patch cache is
+ * keyed by a viewport's pixels and practically never hits while scrolling). Keys are built by the caller. At most
+ * [MAX_ROWS] rows: past that the least recently used go, [EVICT_BATCH] at a time. A cache: cleared with the page
+ * cache in Settings, not part of the backup.
+ */
+@Singleton
+class TranslationMemoRepository @Inject constructor(private val db: PanelglassDb) {
+    /** The entries found for [keys]; their use time is not updated here ([touch]). */
+    suspend fun lookup(keys: Collection<String>): Map<String, String> {
+        if (keys.isEmpty()) return emptyMap()
+        val out = HashMap<String, String>()
+        // SQLite caps a statement's parameters (999 on older versions).
+        for (chunk in keys.distinct().chunked(CHUNK)) db.translationMemo().getAll(chunk).forEach { out[it.key] = it.translated }
+        return out
+    }
+
+    /** Marks [keys] as just used, so eviction keeps them. */
+    suspend fun touch(keys: Collection<String>, now: Long = System.currentTimeMillis()) {
+        for (chunk in keys.distinct().chunked(CHUNK)) db.translationMemo().touch(chunk, now)
+    }
+
+    /** Stores (or replaces) [entries], then trims the table back under [MAX_ROWS] if it went over. */
+    suspend fun store(entries: Map<String, String>, now: Long = System.currentTimeMillis()) {
+        if (entries.isEmpty()) return
+        db.withTransaction {
+            db.translationMemo().putAll(entries.map { TranslationMemoEntry(it.key, it.value, now) })
+            val over = db.translationMemo().count() - MAX_ROWS
+            if (over > 0) db.translationMemo().evictOldest(over + EVICT_BATCH)
+        }
+    }
+
+    suspend fun count(): Int = db.translationMemo().count()
+    suspend fun sizeBytes(): Long = db.translationMemo().bytes()
+    suspend fun clear() = db.translationMemo().clear()
+
+    companion object {
+        const val MAX_ROWS = 20_000
+        /** How many more than the overflow go at once, so not every store past the cap deletes again. */
+        const val EVICT_BATCH = 1_000
+        private const val CHUNK = 500
+    }
 }
 
 /** A series' names and terms (each maybe with a character's pronoun) and the user's notes for it. */

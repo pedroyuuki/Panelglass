@@ -198,4 +198,15 @@ class SettingsViewModelTest {
         assertEquals(st.models + st.packs + st.studio + st.cache, st.total)
         assertEquals(st.packCount * StorageSummary.PACK_BYTES, st.packs)
     }
+
+    /** The remembered bubbles count as translated-pages cache and go with it when it is cleared. */
+    @Test fun clearingTheCacheClearsTheTranslationMemoToo() = runBlocking<Unit> {
+        val vm = vm()
+        rig.memo.store(mapOf("k1" to "Hello.", "k2" to "Where?"))
+        vm.loadStorage().join()
+        assertTrue(withTimeout(5_000) { vm.storage.first { it != null } }!!.cache > 0L)
+        vm.clearPageCache().join()
+        assertEquals(0, rig.memo.count())
+        withTimeout(5_000) { vm.storage.first { it?.cache == 0L } }
+    }
 }

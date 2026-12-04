@@ -10,6 +10,18 @@ object TextNorm {
         return strip.replace(folded, "").lowercase()
     }
 
+    /**
+     * Normalisation for the translation memo: full-width ASCII folded, runs of whitespace (a bubble's line breaks)
+     * made one space, trimmed. Punctuation stays: `そう。` and `そう？` translate differently.
+     */
+    fun memoText(text: String): String {
+        val folded = StringBuilder(text.length)
+        for (ch in text) folded.append(foldWidth(ch))
+        return folded.trim().replace(SPACES, " ")
+    }
+
+    private val SPACES = Regex("\\s+")
+
     private fun foldWidth(c: Char): Char = when (c.code) {
         in 0xFF01..0xFF5E -> (c.code - 0xFEE0).toChar()   // fullwidth ASCII → ASCII
         0x3000 -> ' '

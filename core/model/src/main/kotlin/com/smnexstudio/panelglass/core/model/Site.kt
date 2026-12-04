@@ -118,6 +118,19 @@ data class SfxCacheEntry(
 }
 
 /**
+ * One bubble's translation, remembered: [key] is a digest of the normalised source text and everything the
+ * translation depends on (languages, engine, model, the series' glossary and notes, prompt version), so the same
+ * bubble seen again — scrolled back to, or in another viewport — is lettered without calling the engine. [usedAt]
+ * (epoch ms) orders eviction, least recently used first.
+ */
+@Entity(tableName = "translation_memo")
+data class TranslationMemoEntry(
+    @PrimaryKey val key: String,
+    val translated: String,
+    val usedAt: Long,
+)
+
+/**
  * A name or term always rendered the same way in one series. A character's entry may carry the [pronoun] the source
  * language leaves out (Japanese and Korean drop the subject), which the AI engines are told.
  */

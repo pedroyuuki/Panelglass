@@ -5,6 +5,7 @@ import androidx.room.Room
 import com.smnexstudio.panelglass.core.data.backup.AppBackup
 import com.smnexstudio.panelglass.core.data.block.BlockListUpdater
 import com.smnexstudio.panelglass.core.data.cache.PatchCache
+import com.smnexstudio.panelglass.core.data.repo.TranslationMemoRepository
 import com.smnexstudio.panelglass.core.data.db.PanelglassDb
 import com.smnexstudio.panelglass.core.data.repo.GlossaryRepository
 import com.smnexstudio.panelglass.core.data.download.SystemDownloads
@@ -47,6 +48,7 @@ internal class SettingsRig(private val context: Context) {
     val attempted = mutableListOf<String>()
     val glossary = GlossaryRepository(db)
     val patchCache = PatchCache(File(root, "patches"))
+    val memo = TranslationMemoRepository(db)
     /** Settings › Reader › Block lists › Update: answers [blockListsUpdate] and counts the calls. */
     var blockListsUpdate = true
     var blockListUpdates = 0
@@ -81,7 +83,7 @@ internal class SettingsRig(private val context: Context) {
             patchCache, glossary, object : BlockListUpdater {
                 override suspend fun updateNow(): Boolean { blockListUpdates++; return blockListsUpdate }
             },
-            backup,
+            backup, memo,
         ))
     }
 
