@@ -96,6 +96,7 @@
     <string name="reader_stop">إيقاف</string>
     <string name="reader_hide_bars">إخفاء الأشرطة</string>
     <string name="reader_show_bars">إظهار الأشرطة</string>
+    <string name="reader_show_bars_error">إظهار الأشرطة (يوجد خطأ)</string>
     <string name="reader_screen_translated">تمّت ترجمة الشاشة</string>
     <string name="reader_capture_failed">تعذّر التقاط الصفحة</string>
 

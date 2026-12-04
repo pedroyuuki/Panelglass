@@ -86,6 +86,7 @@
     <string name="reader_stop">Dừng</string>
     <string name="reader_hide_bars">Ẩn thanh</string>
     <string name="reader_show_bars">Hiện thanh</string>
+    <string name="reader_show_bars_error">Hiện thanh (có lỗi)</string>
     <string name="reader_screen_translated">Đã dịch màn hình</string>
     <string name="reader_capture_failed">Không thể chụp trang</string>
 

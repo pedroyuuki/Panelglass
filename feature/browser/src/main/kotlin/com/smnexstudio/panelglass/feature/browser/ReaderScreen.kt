@@ -255,11 +255,12 @@ fun ReaderScreen(
     var firstFrame by remember { mutableStateOf(true) }
     LaunchedEffect(clean) {
         if (firstFrame) { firstFrame = false; return@LaunchedEffect }
-        if (ChromeToggle.needsRecapture(screen.active)) vm.onChromeToggled()
+        vm.onChromeToggled()
     }
 
     ReaderChromeFrame(
         clean = clean, onCleanChange = { clean = it },
+        problem = screen.error != null || screen.failure != null,
         top = {
         // ---- compact top bar ---------------------------------------------------------------
         // Drawn after the page (zIndex): until the WebView has its first frame its hardware draw clears whatever

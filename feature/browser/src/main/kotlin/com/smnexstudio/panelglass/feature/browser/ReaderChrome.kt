@@ -45,6 +45,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.smnexstudio.panelglass.core.ui.R as UiR
+import com.smnexstudio.panelglass.core.ui.Tokens
 
 /**
  * The decision behind the eye button. Showing or hiding the bars changes the WebView's height, which lays the page out
@@ -53,7 +54,14 @@ import com.smnexstudio.panelglass.core.ui.R as UiR
  * rotation takes). With no session there is nothing on screen to protect, and clean mode never starts one.
  */
 internal object ChromeToggle {
-    fun needsRecapture(sessionActive: Boolean): Boolean = sessionActive
+    enum class Action { NONE, RECAPTURE, AFTER_SCAN }
+
+    /** Idle: nothing. A running scan is not interrupted (it would lose its patches and leave the page mid-chapter). */
+    fun action(sessionActive: Boolean, scanning: Boolean): Action = when {
+        !sessionActive -> Action.NONE
+        scanning -> Action.AFTER_SCAN
+        else -> Action.RECAPTURE
+    }
 }
 
 /**
@@ -67,6 +75,8 @@ internal object ChromeToggle {
 @Composable
 internal fun ReaderChromeFrame(
     clean: Boolean,
+    /** A failure or error the hidden bottom bar would have shown: the eye says so, and a tap brings the bar back. */
+    problem: Boolean = false,
     onCleanChange: (Boolean) -> Unit,
     top: @Composable () -> Unit,
     bottom: @Composable () -> Unit,
@@ -74,7 +84,7 @@ internal fun ReaderChromeFrame(
 ) {
     BackHandler(enabled = clean) { onCleanChange(false) }
     ImmersiveSystemBars(hidden = clean)
-    Column(Modifier.fillMaxSize().background(com.smnexstudio.panelglass.core.ui.Tokens.Chrome)) {
+    Column(Modifier.fillMaxSize().background(Tokens.Chrome)) {
         AnimatedVisibility(visible = !clean, enter = fadeIn(tween(CHROME_FADE_MS)), exit = fadeOut(tween(CHROME_FADE_MS))) {
             Column(Modifier.fillMaxWidth()) { top() }
         }
@@ -85,7 +95,7 @@ internal fun ReaderChromeFrame(
         ) {
             page()
             CleanModeButton(
-                clean = clean, onClick = { onCleanChange(!clean) },
+                clean = clean, problem = problem && clean, onClick = { onCleanChange(!clean) },
                 modifier = Modifier.align(Alignment.BottomStart)
                     // With the system bars hidden the gesture pill and the back-swipe edge are still there.
                     .then(if (clean) Modifier.windowInsetsPadding(WindowInsets.systemGestures.only(WindowInsetsSides.Start + WindowInsetsSides.Bottom)) else Modifier)
@@ -102,15 +112,17 @@ private const val CHROME_FADE_MS = 200
 
 /** The semi-transparent eye in the page's bottom-left corner: the same control in both states, naming what a tap does. */
 @Composable
-private fun CleanModeButton(clean: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier) {
+private fun CleanModeButton(clean: Boolean, problem: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier) {
     IconButton(
         onClick = onClick,
         modifier = modifier.size(44.dp).clip(CircleShape).background(Color.Black.copy(alpha = 0.4f)),
     ) {
         Icon(
             if (clean) Icons.Filled.Visibility else Icons.Filled.VisibilityOff,
-            contentDescription = stringResource(if (clean) UiR.string.reader_show_bars else UiR.string.reader_hide_bars),
-            tint = Color.White,
+            contentDescription = stringResource(
+                when { problem -> UiR.string.reader_show_bars_error; clean -> UiR.string.reader_show_bars; else -> UiR.string.reader_hide_bars },
+            ),
+            tint = if (problem) Tokens.Error else Color.White,
         )
     }
 }
@@ -123,10 +135,11 @@ private fun CleanModeButton(clean: Boolean, onClick: () -> Unit, modifier: Modif
 internal fun ImmersiveSystemBars(hidden: Boolean) {
     val view = LocalView.current
     val lifecycle = LocalLifecycleOwner.current.lifecycle
-    DisposableEffect(hidden, lifecycle) {
-        val window = view.context.findActivity()?.window ?: return@DisposableEffect onDispose {}
+    val window = view.context.findActivity()?.window
+    // Applying a change never shows first: a hide that follows a show in the same frame would flash the bars.
+    DisposableEffect(hidden, lifecycle, window) {
+        if (window == null) return@DisposableEffect onDispose {}
         val controller = WindowCompat.getInsetsController(window, view)
-        val behavior = controller.systemBarsBehavior
         fun apply() {
             if (hidden) {
                 controller.systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
@@ -137,10 +150,17 @@ internal fun ImmersiveSystemBars(hidden: Boolean) {
         // The system shows the bars again when the app is brought back: hide them once more.
         val observer = LifecycleEventObserver { _, event -> if (hidden && event == Lifecycle.Event.ON_RESUME) apply() }
         lifecycle.addObserver(observer)
+        onDispose { lifecycle.removeObserver(observer) }
+    }
+    // Leaving the reader (or the screen going away) always puts the bars and their behavior back.
+    DisposableEffect(window) {
+        val controller = window?.let { WindowCompat.getInsetsController(it, view) }
+        val behavior = controller?.systemBarsBehavior
         onDispose {
-            lifecycle.removeObserver(observer)
-            controller.systemBarsBehavior = behavior
-            controller.show(WindowInsetsCompat.Type.systemBars())
+            if (controller != null && behavior != null) {
+                controller.systemBarsBehavior = behavior
+                controller.show(WindowInsetsCompat.Type.systemBars())
+            }
         }
     }
 }

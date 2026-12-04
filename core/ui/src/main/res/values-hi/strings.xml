@@ -88,6 +88,7 @@
     <string name="reader_stop">रोकें</string>
     <string name="reader_hide_bars">बार छिपाएँ</string>
     <string name="reader_show_bars">बार दिखाएँ</string>
+    <string name="reader_show_bars_error">बार दिखाएँ (एक त्रुटि है)</string>
     <string name="reader_screen_translated">स्क्रीन का अनुवाद हो गया</string>
     <string name="reader_capture_failed">पेज कैप्चर नहीं किया जा सका</string>
 

@@ -102,6 +102,7 @@
     <string name="reader_stop">Stop</string>
     <string name="reader_hide_bars">Hide bars</string>
     <string name="reader_show_bars">Show bars</string>
+    <string name="reader_show_bars_error">Show bars (there is an error)</string>
     <string name="reader_screen_translated">Screen translated</string>
     <string name="reader_capture_failed">Could not capture the page</string>
 

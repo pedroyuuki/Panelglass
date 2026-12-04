@@ -677,18 +677,18 @@ private fun StoragePage(vm: SettingsViewModel, sheets: SettingsSheets, onBack: (
     fun size(b: Long) = Formatter.formatShortFileSize(context, b)
     SettingsPageFrame(pageTitle(SettingsPage.STORAGE), onBack) {
         val st = storage
-        Column(Modifier.padding(start = 16.dp, end = 16.dp, top = 12.dp).fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(Tokens.Ink).padding(18.dp)) {
-            Text(stringResource(UiR.string.set_storage_uses), fontSize = 13.sp, color = Tokens.Card.copy(alpha = 0.75f))
-            Text(st?.let { size(it.total) } ?: "…", fontFamily = Jakarta, fontWeight = FontWeight.W800, fontSize = 32.sp, color = Tokens.Card)
+        Column(Modifier.padding(start = 16.dp, end = 16.dp, top = 12.dp).fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(Tokens.Chrome).padding(18.dp)) {
+            Text(stringResource(UiR.string.set_storage_uses), fontSize = 13.sp, color = Tokens.OnChrome.copy(alpha = 0.75f))
+            Text(st?.let { size(it.total) } ?: "…", fontFamily = Jakarta, fontWeight = FontWeight.W800, fontSize = 32.sp, color = Tokens.OnChrome)
             if (st != null && st.total > 0) {
                 Spacer(Modifier.height(12.dp))
                 UsageBar(
-                    listOf((st.models + st.packs).toFloat() / st.total to Tokens.Yellow, st.studio.toFloat() / st.total to Tokens.Sky, st.cache.toFloat() / st.total to Tokens.Card),
-                    Tokens.Card.copy(alpha = 0.18f), height = 12,
+                    listOf((st.models + st.packs).toFloat() / st.total to Tokens.Yellow, st.studio.toFloat() / st.total to Tokens.Sky, st.cache.toFloat() / st.total to Tokens.OnChrome),
+                    Tokens.OnChrome.copy(alpha = 0.18f), height = 12,
                 )
             }
             st?.free?.let {
-                Text(stringResource(UiR.string.set_storage_free, size(it)), fontSize = 12.sp, color = Tokens.Card.copy(alpha = 0.75f), modifier = Modifier.padding(top = 10.dp))
+                Text(stringResource(UiR.string.set_storage_free, size(it)), fontSize = 12.sp, color = Tokens.OnChrome.copy(alpha = 0.75f), modifier = Modifier.padding(top = 10.dp))
             }
         }
 

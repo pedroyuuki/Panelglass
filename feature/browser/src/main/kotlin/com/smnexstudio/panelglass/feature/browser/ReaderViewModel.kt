@@ -580,6 +580,15 @@ class ReaderViewModel @Inject constructor(
                 // The page goes back to where the scan started: on a normal end, and on a cancel by the button.
                 // A cancel by a touch keeps the place the user took over at (this run's restore is false then).
                 if (run.restore) scrollPageTo(run.startY)
+                if (chromeToggledDuringScan) {
+                    chromeToggledDuringScan = false
+                    if (_screen.value.active) {
+                        // Patches are kept (a bubble already patched is skipped); only what moved is read again.
+                        lastCaptureScroll = null
+                        settleJob?.cancel()
+                        settleJob = viewModelScope.launch { delay(RESIZE_SETTLE_MS); translateViewport() }
+                    }
+                }
             }
         }
     }
@@ -670,7 +679,16 @@ class ReaderViewModel @Inject constructor(
      * From the screen: the bars were shown or hidden (clean reading), so the WebView's height changed and the page was
      * laid out anew. A running session captures again once that has settled (see [ChromeToggle]).
      */
-    fun onChromeToggled() = dropPatchesAndCaptureAgain()
+    fun onChromeToggled() {
+        when (ChromeToggle.action(_screen.value.active, scanning)) {
+            ChromeToggle.Action.NONE -> Unit
+            ChromeToggle.Action.RECAPTURE -> dropPatchesAndCaptureAgain()
+            // The scan relayouts itself at every stop and keeps its patches: one capture once it has ended.
+            ChromeToggle.Action.AFTER_SCAN -> chromeToggledDuringScan = true
+        }
+    }
+
+    @Volatile private var chromeToggledDuringScan = false
 
     private fun dropPatchesAndCaptureAgain() {
         if (!_screen.value.active) return

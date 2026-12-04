@@ -88,6 +88,7 @@
     <string name="reader_stop">Stoppen</string>
     <string name="reader_hide_bars">Leisten ausblenden</string>
     <string name="reader_show_bars">Leisten einblenden</string>
+    <string name="reader_show_bars_error">Leisten einblenden (es gibt einen Fehler)</string>
     <string name="reader_screen_translated">Bildschirm übersetzt</string>
     <string name="reader_capture_failed">Seite konnte nicht erfasst werden</string>
 

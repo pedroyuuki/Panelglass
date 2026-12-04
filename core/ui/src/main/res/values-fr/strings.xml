@@ -88,6 +88,7 @@
     <string name="reader_stop">Arrêter</string>
     <string name="reader_hide_bars">Masquer les barres</string>
     <string name="reader_show_bars">Afficher les barres</string>
+    <string name="reader_show_bars_error">Afficher les barres (il y a une erreur)</string>
     <string name="reader_screen_translated">Écran traduit</string>
     <string name="reader_capture_failed">Impossible de capturer la page</string>
 

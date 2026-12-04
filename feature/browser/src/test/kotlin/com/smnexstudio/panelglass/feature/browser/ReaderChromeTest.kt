@@ -38,12 +38,12 @@ class ReaderChromeTest {
 
     private var cleanNow = false
 
-    private fun frame(startClean: Boolean = false) {
+    private fun frame(startClean: Boolean = false, problem: Boolean = false) {
         compose.setContent {
             var clean by rememberSaveable { mutableStateOf(startClean) }
             cleanNow = clean
             ReaderChromeFrame(
-                clean = clean, onCleanChange = { clean = it },
+                clean = clean, problem = problem, onCleanChange = { clean = it },
                 top = { Text("top bar") },
                 bottom = { Text("bottom bar") },
                 page = { Box(Modifier.size(100.dp)) { Text("page") } },
@@ -86,18 +86,25 @@ class ReaderChromeTest {
         compose.onNodeWithText("bottom bar").assertIsDisplayed()
     }
 
-    @Test fun systemBarsAreHiddenInCleanModeAndBackAfterwards() {
-        var clean by mutableStateOf(true)
-        compose.setContent { ImmersiveSystemBars(hidden = clean) }
+    @Test fun aProblemInCleanModeIsSignalledAndATapBringsTheBarsBack() {
+        frame(startClean = true, problem = true)
+        compose.onNodeWithContentDescription(s(UiR.string.reader_show_bars_error)).assertIsDisplayed()
+        compose.onNodeWithContentDescription(s(UiR.string.reader_show_bars_error)).performSemanticsAction(SemanticsActions.OnClick)
+        compose.mainClock.advanceTimeBy(1_000)
         compose.waitForIdle()
-        clean = false
-        compose.waitForIdle()
-        // No crash toggling both ways; the window insets controller itself is the platform's.
-        assertEquals(false, clean)
+        assertFalse(cleanNow)
+        compose.onNodeWithText("bottom bar").assertIsDisplayed()
     }
 
-    @Test fun aToggleRecapturesOnlyWhileASessionRuns() {
-        assertTrue(ChromeToggle.needsRecapture(sessionActive = true))
-        assertFalse(ChromeToggle.needsRecapture(sessionActive = false))
+    @Test fun aProblemInNormalModeLeavesTheButtonAlone() {
+        frame(startClean = false, problem = true)
+        compose.onNodeWithContentDescription(s(UiR.string.reader_hide_bars)).assertIsDisplayed()
+    }
+
+    @Test fun aToggleRecapturesOnlyWhileASessionRunsAndNeverInterruptsAScan() {
+        assertEquals(ChromeToggle.Action.RECAPTURE, ChromeToggle.action(sessionActive = true, scanning = false))
+        assertEquals(ChromeToggle.Action.NONE, ChromeToggle.action(sessionActive = false, scanning = false))
+        assertEquals(ChromeToggle.Action.AFTER_SCAN, ChromeToggle.action(sessionActive = true, scanning = true))
+        assertEquals(ChromeToggle.Action.NONE, ChromeToggle.action(sessionActive = false, scanning = true))
     }
 }
