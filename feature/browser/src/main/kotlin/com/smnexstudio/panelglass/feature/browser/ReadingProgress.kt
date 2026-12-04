@@ -97,3 +97,54 @@ internal fun sameAddress(a: String?, b: String?): Boolean {
     val x = (WebUrl.https(a) ?: a).trimEnd('/')
     return x == (WebUrl.https(b) ?: b).trimEnd('/')
 }
+
+/** What the first finished page of a reader opened from a card is for. */
+internal enum class FirstPage {
+    /** The saved spot is on this page: take the reader back to it. */
+    RESTORE,
+    /** There is a saved spot but the page is another one (a redirect: login, consent, canonical address): leave the saved spot alone. */
+    KEEP,
+    /** Nothing saved: the page is just a visit. */
+    VISIT,
+}
+
+internal fun firstPageAction(hasProgress: Boolean, lastUrl: String?, url: String): FirstPage = when {
+    !hasProgress -> FirstPage.VISIT
+    sameAddress(lastUrl, url) -> FirstPage.RESTORE
+    else -> FirstPage.KEEP
+}
+
+/**
+ * The address to save a position under: the page the WebView shows now ([currentUrl]; a single-page app changes it
+ * with no page load), else the last finished one.
+ */
+internal fun spotUrl(finishedUrl: String, currentUrl: String?): String = currentUrl?.takeIf { it.isNotBlank() } ?: finishedUrl
+
+/**
+ * Where a reader opened from a card with a saved spot stands on its way to restoring it. The safety timeout only
+ * releases the held translate-on-open: the first page that finishes later is still restored.
+ */
+internal class RestoreGate {
+    private var expected = false
+    private var handled = false
+    private var holdExpired = false
+
+    /** The card has a saved spot, so a restore may still come (no effect once the first page was looked at). */
+    fun expect() { if (!handled) expected = true }
+    /** A restore is still to come: nothing is saved meanwhile. */
+    val pending: Boolean get() = expected && !handled
+    /** Translate-on-open waits for the restore. */
+    val holdsAutoStart: Boolean get() = pending && !holdExpired
+    /** The page never finished: stop holding the auto-start. True when the hold was released by this call. */
+    fun expireHold(): Boolean {
+        if (!pending || holdExpired) return false
+        holdExpired = true
+        return true
+    }
+    /** The first finished page: true once; later pages are not "first". */
+    fun takeFirstPage(): Boolean {
+        if (handled) return false
+        handled = true
+        return true
+    }
+}

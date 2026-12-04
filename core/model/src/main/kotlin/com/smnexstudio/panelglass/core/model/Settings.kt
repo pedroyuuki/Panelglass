@@ -68,6 +68,19 @@ data class Settings(
     internal fun resolveModel(id: EngineId, siteModel: String?): String? =
         if (id.hasModel) siteModel?.trim()?.takeIf { it.isNotEmpty() && it !in RETIRED_MODELS } ?: modelFor(id) else null
 
+    /**
+     * What to store on a site for a pick of [pickedEngine] (null: follow the default) and [pickedModel]: a model equal
+     * to the engine's global one, or an engine equal to the global one without a model of its own, is "no override"
+     * (null), so the site keeps following later Settings changes. A model of its own binds its engine.
+     */
+    fun siteChoice(pickedEngine: EngineId?, pickedModel: String?): Pair<EngineId?, String?> {
+        val eff = pickedEngine ?: engineId
+        var m = pickedModel?.trim()?.takeIf { it.isNotEmpty() }
+        if (!eff.hasModel || m == modelFor(eff)) m = null
+        val e = if (m == null && eff == engineId) null else eff.takeIf { pickedEngine != null || m != null }
+        return e to m
+    }
+
     /** Resolves per-site overrides onto the global defaults. A site's model only counts together with its engine. */
     fun resolve(site: Site?): TranslateConfig = TranslateConfig(
         src = site?.sourceLang ?: defaultSourceLang,

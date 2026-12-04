@@ -129,12 +129,7 @@ class LibraryViewModel @Inject constructor(
      * keeps following later Settings changes. A model of its own binds the engine, even the one Settings has.
      */
     private fun withEngine(site: Site, engineId: EngineId?, model: String?): Site {
-        val s = settings.value
-        val eff = engineId ?: s.engineId
-        var m = model?.trim()?.takeIf { it.isNotEmpty() }
-        if (!eff.hasModel || m == s.modelFor(eff)) m = null
-        // A model only counts together with its engine: one picked under "Default" binds the engine too.
-        val e = if (m == null && eff == s.engineId) null else eff.takeIf { engineId != null || m != null }
+        val (e, m) = settings.value.siteChoice(engineId, model)
         return site.copy(engineId = e, model = m)
     }
 
