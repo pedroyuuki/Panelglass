@@ -828,6 +828,11 @@
     </plurals>
     <string name="folder_none">Tidak ada</string>
     <string name="folder_remove_drop">Keluarkan dari folder</string>
+    <string name="fab_new_folder">Folder baru</string>
+    <string name="fab_add_site">Tambah situs</string>
+    <string name="cd_fab_add">Tambah</string>
+    <string name="cd_fab_close">Tutup menu</string>
+    <string name="folder_empty">Folder ini kosong. Seret situs ke sini atau ketuk +.</string>
     <string name="folder_name_taken">Folder dengan nama itu sudah ada</string>
     <string name="site_folder">Folder</string>
 </resources>

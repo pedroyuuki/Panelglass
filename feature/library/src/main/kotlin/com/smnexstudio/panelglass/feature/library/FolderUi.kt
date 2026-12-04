@@ -14,6 +14,21 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Folder
+import androidx.compose.material.icons.filled.FolderOpen
+import androidx.compose.material.icons.filled.MoreVert
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.snap
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.border
+import androidx.compose.material3.IconButton
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.platform.LocalContext
+import android.provider.Settings
+import com.smnexstudio.panelglass.core.ui.Radii
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -49,21 +64,58 @@ import com.smnexstudio.panelglass.core.ui.ValueRow
 import kotlinx.coroutines.launch
 import com.smnexstudio.panelglass.core.ui.R as UiR
 
-/** A folder in the list: icon, name and how many sites it holds; held down, it opens rename / delete. */
+/** Whether the system plays animations: false when the user set the animator duration scale to 0 (reduced motion). */
+@Composable
+internal fun animationsEnabled(): Boolean {
+    val resolver = LocalContext.current.contentResolver
+    return remember(resolver) { Settings.Global.getFloat(resolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f) != 0f }
+}
+
+/**
+ * A folder in the list: icon, name, how many sites it holds, and a "more" button for rename / delete.
+ * While a lifted site is over it ([hover]) it grows a little, takes a yellow tint and border and opens its icon with a
+ * wiggle; when a site lands in it ([pop] counts the landings) it gives one bouncy pop.
+ */
 @Composable
 internal fun FolderCard(
     folder: Folder,
     count: Int,
-    highlighted: Boolean,
+    hover: Boolean,
+    pop: Int,
     onOpen: () -> Unit,
-    onLong: () -> Unit,
+    onMore: () -> Unit,
     modifier: Modifier = Modifier,
+    iconModifier: Modifier = Modifier,
 ) {
     val theme = LocalAppTheme.current
-    // The tint shows a lifted site is over this folder; it sits behind the card's own surface edges.
-    Box(modifier.background(if (highlighted) Tokens.YellowTint else androidx.compose.ui.graphics.Color.Transparent)) {
-        PanelCard(onClick = onOpen, onLongClick = onLong) {
-            Icon(Icons.Filled.Folder, contentDescription = null, modifier = Modifier.size(44.dp).padding(6.dp), tint = Tokens.SkyDeep)
+    val animate = animationsEnabled()
+    val shape = RoundedCornerShape(Radii.card)
+    val bouncy = spring<Float>(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = Spring.StiffnessMedium)
+    val grow by animateFloatAsState(if (hover) 1.04f else 1f, if (animate) bouncy else snap(), label = "folderGrow")
+    val tint by animateFloatAsState(if (hover) 1f else 0f, if (animate) tween(140) else snap(), label = "folderTint")
+    val iconGrow by animateFloatAsState(if (hover) 1.18f else 1f, if (animate) bouncy else snap(), label = "folderIconGrow")
+    val popScale = remember { Animatable(1f) }
+    val wiggle = remember { Animatable(0f) }
+    LaunchedEffect(pop) {
+        if (pop > 0 && animate) {
+            popScale.animateTo(1.08f, tween(90))
+            popScale.animateTo(1f, spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = Spring.StiffnessMedium))
+        }
+    }
+    LaunchedEffect(hover) {
+        if (hover && animate) {
+            wiggle.animateTo(-14f, tween(80))
+            wiggle.animateTo(0f, spring(dampingRatio = Spring.DampingRatioHighBouncy, stiffness = Spring.StiffnessLow))
+        }
+    }
+    val inset = if (theme == AppTheme.PAPER_INK) 0.dp else 16.dp
+    Box(modifier.graphicsLayer { scaleX = grow * popScale.value; scaleY = grow * popScale.value }) {
+        PanelCard(onClick = onOpen) {
+            Icon(
+                if (hover) Icons.Filled.FolderOpen else Icons.Filled.Folder, contentDescription = null,
+                modifier = iconModifier.size(44.dp).padding(6.dp).graphicsLayer { scaleX = iconGrow; scaleY = iconGrow; rotationZ = wiggle.value },
+                tint = Tokens.SkyDeep,
+            )
             Spacer(Modifier.width(12.dp))
             Column(Modifier.weight(1f)) {
                 Text(
@@ -76,7 +128,16 @@ internal fun FolderCard(
                     fontFamily = Jakarta, fontWeight = FontWeight.W500, fontSize = 12.5.sp, color = Tokens.InkSoft,
                 )
             }
+            IconButton(onClick = onMore, modifier = Modifier.size(40.dp)) {
+                Icon(Icons.Filled.MoreVert, contentDescription = stringResource(UiR.string.cd_more), modifier = Modifier.size(20.dp), tint = Tokens.InkFaint)
+            }
         }
+        // The overlay sits on top of the card and takes no touches.
+        if (tint > 0f) Box(
+            Modifier.matchParentSize().padding(horizontal = inset, vertical = 4.dp)
+                .graphicsLayer { alpha = tint }
+                .clip(shape).background(Tokens.YellowTint.copy(alpha = 0.6f)).border(2.dp, Tokens.Yellow, shape),
+        )
     }
 }
 

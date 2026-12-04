@@ -85,6 +85,18 @@ import com.smnexstudio.panelglass.core.ui.PanelCard
 import com.smnexstudio.panelglass.core.ui.themeBackground
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.layout.Box
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.snap
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.mutableStateMapOf
+import kotlinx.coroutines.delay
+import com.smnexstudio.panelglass.core.model.LibraryItem
+import com.smnexstudio.panelglass.core.model.LibraryItemKey
+import com.smnexstudio.panelglass.core.model.applyOrder
+import com.smnexstudio.panelglass.core.model.rootItems
 import androidx.compose.ui.graphics.Color
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -117,124 +129,190 @@ fun LibraryScreen(
 
     val filtered = if (query.isBlank()) sites else sites.filter { it.name.contains(query, true) || it.host.contains(query, true) }
 
-    // A search lists matching sites from every folder; otherwise the open folder's sites, or those outside any folder.
-    val visible = when {
-        searching -> filtered
-        openId != null -> sites.filter { it.folderId == openId }
-        else -> sites.filter { it.folderId == null }
+    // A search lists matching sites from every folder; otherwise the open folder's sites, or the root: folders and
+    // sites outside any folder in one free-order sequence.
+    val baseItems: List<LibraryItem> = remember(sites, folders, openId, searching, query) {
+        when {
+            searching -> filtered.map { LibraryItem.OfSite(it) }
+            openId != null -> sites.filter { it.folderId == openId }.map { LibraryItem.OfSite(it) }
+            else -> rootItems(folders, sites)
+        }
+    }
+    val baseKeys = baseItems.map { it.key }
+    // The order just dropped, shown until the database reports it, so the list does not jump back meanwhile.
+    var pending by remember { mutableStateOf<List<LibraryItemKey>?>(null) }
+    LaunchedEffect(baseKeys, pending) {
+        val p = pending ?: return@LaunchedEffect
+        if (baseKeys == p) pending = null else { delay(1500); pending = null }
+    }
+    var landing by remember { mutableStateOf<Landing?>(null) }
+    val pops = remember { mutableStateMapOf<Long, Int>() }
+    val shown = applyOrder(baseItems, drag.liveOrder ?: pending ?: baseKeys)
+        .filter { landing?.intoFolder == null || it.key != landing?.key }
+    val folderCount = { id: Long -> sites.count { it.folderId == id } }
+
+    val hovered = drag.hover
+    val intoHover = hovered is DropTarget.Folder
+    LaunchedEffect(hovered) { if (hovered is DropTarget.Folder) haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove) }
+    val animate = animationsEnabled()
+    val liftScale by animateFloatAsState(if (intoHover) 0.9f else 1f, if (animate) spring(dampingRatio = Spring.DampingRatioMediumBouncy) else snap(), label = "liftScale")
+    val liftAlpha by animateFloatAsState(if (intoHover) 0.75f else 0.92f, if (animate) tween(120) else snap(), label = "liftAlpha")
+
+    val onEnd: (Landed) -> Unit = end@{ landed ->
+        val item = baseItems.firstOrNull { it.key == landed.key } ?: return@end
+        val key = landed.key
+        val target = landed.target
+        when {
+            key is LibraryItemKey.OfSite && target is DropTarget.Folder -> {
+                vm.moveToFolder(key.id, target.id)
+                landing = Landing(item, landed.topLeft, landed.size, intoFolder = target.id, slot = null, intoHover = landed.intoHover)
+            }
+            key is LibraryItemKey.OfSite && target == DropTarget.Root -> vm.moveToFolder(key.id, null)
+            else -> {
+                if (landed.order != baseKeys) { pending = landed.order; vm.reorder(landed.order) }
+                landing = Landing(item, landed.topLeft, landed.size, intoFolder = null, slot = key, intoHover = false)
+            }
+        }
     }
 
-    Column(Modifier.fillMaxSize().themeBackground(theme)) {
-        when (theme) {
-            com.smnexstudio.panelglass.core.model.AppTheme.PAPER_INK -> {
-                Row(
-                    Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 20.dp, bottom = 4.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Image(
-                        painter = painterResource(com.smnexstudio.panelglass.core.ui.R.drawable.ic_panelglass_logo),
-                        contentDescription = stringResource(UiR.string.cd_logo),
-                        modifier = Modifier.size(40.dp),
-                    )
-                    Spacer(Modifier.width(12.dp))
-                    Column {
+    Box(Modifier.fillMaxSize()) {
+        Column(Modifier.fillMaxSize().themeBackground(theme)) {
+            when (theme) {
+                com.smnexstudio.panelglass.core.model.AppTheme.PAPER_INK -> {
+                    Row(
+                        Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 20.dp, bottom = 4.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Image(
+                            painter = painterResource(com.smnexstudio.panelglass.core.ui.R.drawable.ic_panelglass_logo),
+                            contentDescription = stringResource(UiR.string.cd_logo),
+                            modifier = Modifier.size(40.dp),
+                        )
+                        Spacer(Modifier.width(12.dp))
+                        Column {
+                            Text(
+                                "Panelglass",
+                                fontFamily = androidx.compose.ui.text.font.FontFamily.Serif,
+                                fontWeight = FontWeight.W800,
+                                fontSize = 26.sp,
+                                color = Tokens.Ink,
+                            )
+                            Text(
+                                stringResource(UiR.string.library_subtitle),
+                                fontFamily = Jakarta,
+                                fontSize = 13.sp,
+                                color = Tokens.InkFaint,
+                                modifier = Modifier.padding(top = 2.dp),
+                            )
+                        }
+                    }
+                }
+                else -> {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 4.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Image(
+                            painter = painterResource(com.smnexstudio.panelglass.core.ui.R.drawable.ic_panelglass_logo),
+                            contentDescription = stringResource(UiR.string.cd_logo),
+                            modifier = Modifier.size(36.dp),
+                        )
+                        Spacer(Modifier.width(10.dp))
                         Text(
                             "Panelglass",
-                            fontFamily = androidx.compose.ui.text.font.FontFamily.Serif,
+                            fontFamily = Jakarta,
                             fontWeight = FontWeight.W800,
-                            fontSize = 26.sp,
+                            fontSize = 22.sp,
                             color = Tokens.Ink,
                         )
+                    }
+                }
+            }
+            SearchField(
+                value = query, onValueChange = { query = it }, placeholder = stringResource(UiR.string.library_search),
+                onGo = { if (looksLikeUrl(query)) onOpen(query) },
+                modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+            )
+            Box(
+                Modifier.fillMaxSize().dragArea(drag).dragToFolder(
+                    drag,
+                    enabled = !searching,
+                    currentOrder = { shown.map { it.key } },
+                    onLift = { haptic.performHapticFeedback(HapticFeedbackType.LongPress) },
+                    onEnd = onEnd,
+                ),
+            ) {
+                LazyColumn(Modifier.fillMaxSize(), state = list, contentPadding = androidx.compose.foundation.layout.PaddingValues(bottom = 96.dp)) {
+                    if (openId != null && !searching) {
+                        item(key = "header") { FolderHeader(openFolder?.name.orEmpty(), onBack = { vm.openFolder(null) }) }
+                    } else {
+                        item(key = "label") { SectionLabel(stringResource(UiR.string.library_all_sites)) }
+                    }
+                    val nothingYet = openId == null && !searching && sites.isEmpty() && folders.isEmpty()
+                    if (nothingYet) {
+                        item(key = "newFolder") { DashedRow(stringResource(UiR.string.folder_new), onClick = { newFolder = true }, modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp)) }
+                        item(key = "add") { DashedRow(stringResource(UiR.string.library_add_site_row), onClick = { adding = true }, modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp)) }
+                    }
+                    items(shown, key = { it.key.lazyKey }) { item ->
+                        val hidden = drag.draggingKey == item.key || landing?.slot == item.key
+                        val mod = Modifier.animateItem().liftable(drag, item.key).alpha(if (hidden) 0f else 1f)
+                        when (item) {
+                            is LibraryItem.OfFolder -> FolderCard(
+                                item.folder, count = folderCount(item.folder.id), hover = hovered == DropTarget.Folder(item.folder.id),
+                                pop = pops[item.folder.id] ?: 0, onOpen = { vm.openFolder(item.folder.id) }, onMore = { editingFolder = item.folder },
+                                modifier = mod, iconModifier = Modifier.folderIconTarget(drag, item.folder.id),
+                            )
+                            is LibraryItem.OfSite -> SiteCard(
+                                item.site, onOpen = { onOpenSite(item.site) }, onFavorite = { vm.toggleFavorite(item.site) }, onSettings = { configuring = item.site },
+                                modifier = mod,
+                            )
+                        }
+                    }
+                    if (nothingYet) item(key = "empty") {
                         Text(
-                            stringResource(UiR.string.library_subtitle),
-                            fontFamily = Jakarta,
-                            fontSize = 13.sp,
-                            color = Tokens.InkFaint,
-                            modifier = Modifier.padding(top = 2.dp),
+                            stringResource(UiR.string.library_empty),
+                            style = MaterialTheme.typography.bodySmall, color = Tokens.InkSoft,
+                            modifier = Modifier.padding(16.dp),
+                        )
+                    }
+                    if (openId != null && !searching && shown.isEmpty()) item(key = "folderEmpty") {
+                        Text(
+                            stringResource(UiR.string.folder_empty),
+                            style = MaterialTheme.typography.bodySmall, color = Tokens.InkSoft,
+                            modifier = Modifier.padding(16.dp),
                         )
                     }
                 }
-            }
-            else -> {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 4.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Image(
-                        painter = painterResource(com.smnexstudio.panelglass.core.ui.R.drawable.ic_panelglass_logo),
-                        contentDescription = stringResource(UiR.string.cd_logo),
-                        modifier = Modifier.size(36.dp),
+                AutoScrollWhileDragging(drag, list)
+                TrackDropPosition(drag, list)
+                if (drag.draggingKey != null && openId != null && !searching) RootDropRow(drag.hover == DropTarget.Root, Modifier.align(Alignment.TopCenter).asDropTarget(drag, DropTarget.Root))
+                val lifted = baseItems.firstOrNull { it.key == drag.draggingKey }
+                if (lifted != null) {
+                    val density = LocalDensity.current
+                    ItemVisual(
+                        lifted, folderCount,
+                        Modifier
+                            .offset { IntOffset((drag.pointer.x - drag.origin.x - drag.grab.x).roundToInt(), (drag.pointer.y - drag.origin.y - drag.grab.y).roundToInt()) }
+                            .width(with(density) { drag.cardSize.width.toDp() })
+                            .graphicsLayer { alpha = liftAlpha; scaleX = liftScale; scaleY = liftScale; shadowElevation = 12.dp.toPx() },
                     )
-                    Spacer(Modifier.width(10.dp))
-                    Text(
-                        "Panelglass",
-                        fontFamily = Jakarta,
-                        fontWeight = FontWeight.W800,
-                        fontSize = 22.sp,
-                        color = Tokens.Ink,
-                    )
+                }
+                landing?.let { l ->
+                    LandingCard(l, drag, folderCount) { played ->
+                        if (played && l.intoFolder != null) pops[l.intoFolder] = (pops[l.intoFolder] ?: 0) + 1
+                        landing = null
+                    }
                 }
             }
         }
-        SearchField(
-            value = query, onValueChange = { query = it }, placeholder = stringResource(UiR.string.library_search),
-            onGo = { if (looksLikeUrl(query)) onOpen(query) },
-            modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+        LibraryFab(
+            visible = drag.draggingKey == null && landing == null,
+            addsDirectly = openId != null,
+            onAddSite = { adding = true },
+            onNewFolder = { newFolder = true },
         )
-        Box(
-            Modifier.fillMaxSize().dragArea(drag).dragToFolder(
-                drag,
-                onLift = { haptic.performHapticFeedback(HapticFeedbackType.LongPress) },
-                onDrop = { siteId, target -> vm.moveToFolder(siteId, (target as? DropTarget.Folder)?.id) },
-            ),
-        ) {
-            LazyColumn(Modifier.fillMaxSize(), state = list, contentPadding = androidx.compose.foundation.layout.PaddingValues(bottom = 24.dp)) {
-                if (openId != null && !searching) {
-                    item(key = "header") { FolderHeader(openFolder?.name.orEmpty(), onBack = { vm.openFolder(null) }) }
-                } else {
-                    item(key = "label") { SectionLabel(stringResource(UiR.string.library_all_sites)) }
-                }
-                if (openId == null && !searching) {
-                    items(folders, key = { "f" + it.id }) { f ->
-                        FolderCard(
-                            f, count = sites.count { it.folderId == f.id }, highlighted = drag.hover == DropTarget.Folder(f.id),
-                            onOpen = { vm.openFolder(f.id) }, onLong = { editingFolder = f },
-                            modifier = Modifier.asDropTarget(drag, DropTarget.Folder(f.id)),
-                        )
-                    }
-                    item(key = "newFolder") { DashedRow(stringResource(UiR.string.folder_new), onClick = { newFolder = true }, modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp)) }
-                }
-                item(key = "add") { DashedRow(stringResource(UiR.string.library_add_site_row), onClick = { adding = true }, modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp)) }
-                items(visible, key = { "a" + it.id }) { s ->
-                    SiteCard(
-                        s, onOpen = { onOpenSite(s) }, onFavorite = { vm.toggleFavorite(s) }, onSettings = { configuring = s },
-                        modifier = Modifier.liftable(drag, s.id).alpha(if (drag.draggingId == s.id) 0.35f else 1f),
-                    )
-                }
-                if (sites.isEmpty()) item(key = "empty") {
-                    Text(
-                        stringResource(UiR.string.library_empty),
-                        style = MaterialTheme.typography.bodySmall, color = Tokens.InkSoft,
-                        modifier = Modifier.padding(16.dp),
-                    )
-                }
-            }
-            AutoScrollWhileDragging(drag, list)
-            if (drag.draggingId != null && openId != null && !searching) RootDropRow(drag.hover == DropTarget.Root, Modifier.align(Alignment.TopCenter).asDropTarget(drag, DropTarget.Root))
-            val lifted = sites.firstOrNull { it.id == drag.draggingId }
-            if (lifted != null) {
-                val density = LocalDensity.current
-                SiteCard(
-                    lifted, onOpen = {}, onFavorite = {}, onSettings = {},
-                    modifier = Modifier
-                        .offset { IntOffset((drag.pointer.x - drag.origin.x - drag.grab.x).roundToInt(), (drag.pointer.y - drag.origin.y - drag.grab.y).roundToInt()) }
-                        .width(with(density) { drag.cardSize.width.toDp() })
-                        .graphicsLayer { alpha = 0.92f; shadowElevation = 12.dp.toPx() },
-                )
-            }
-        }
     }
 
     if (newFolder) NewFolderDialog(onDismiss = { newFolder = false }, onCreate = vm::createFolder)

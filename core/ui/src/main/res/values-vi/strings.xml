@@ -828,6 +828,11 @@
     </plurals>
     <string name="folder_none">Không có</string>
     <string name="folder_remove_drop">Đưa ra khỏi thư mục</string>
+    <string name="fab_new_folder">Thư mục mới</string>
+    <string name="fab_add_site">Thêm trang web</string>
+    <string name="cd_fab_add">Thêm</string>
+    <string name="cd_fab_close">Đóng menu</string>
+    <string name="folder_empty">Thư mục này đang trống. Kéo trang web vào đây hoặc chạm vào +.</string>
     <string name="folder_name_taken">Đã có thư mục với tên này</string>
     <string name="site_folder">Thư mục</string>
 </resources>

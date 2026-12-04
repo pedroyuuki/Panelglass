@@ -874,6 +874,11 @@
     </plurals>
     <string name="folder_none">None</string>
     <string name="folder_remove_drop">Remove from folder</string>
+    <string name="fab_new_folder">New folder</string>
+    <string name="fab_add_site">Add site</string>
+    <string name="cd_fab_add">Add</string>
+    <string name="cd_fab_close">Close menu</string>
+    <string name="folder_empty">This folder is empty. Drag sites here or tap +.</string>
     <string name="folder_name_taken">A folder with that name already exists</string>
     <string name="site_folder">Folder</string>
 </resources>

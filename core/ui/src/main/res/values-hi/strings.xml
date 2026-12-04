@@ -845,6 +845,11 @@
     </plurals>
     <string name="folder_none">कोई नहीं</string>
     <string name="folder_remove_drop">फ़ोल्डर से निकालें</string>
+    <string name="fab_new_folder">नया फ़ोल्डर</string>
+    <string name="fab_add_site">साइट जोड़ें</string>
+    <string name="cd_fab_add">जोड़ें</string>
+    <string name="cd_fab_close">मेन्यू बंद करें</string>
+    <string name="folder_empty">यह फ़ोल्डर खाली है। साइटें यहाँ खींचें या + दबाएँ।</string>
     <string name="folder_name_taken">इस नाम का फ़ोल्डर पहले से मौजूद है</string>
     <string name="site_folder">फ़ोल्डर</string>
 </resources>

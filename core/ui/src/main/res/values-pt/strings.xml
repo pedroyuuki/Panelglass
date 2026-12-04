@@ -845,6 +845,11 @@
     </plurals>
     <string name="folder_none">Nenhuma</string>
     <string name="folder_remove_drop">Tirar da pasta</string>
+    <string name="fab_new_folder">Nova pasta</string>
+    <string name="fab_add_site">Adicionar site</string>
+    <string name="cd_fab_add">Adicionar</string>
+    <string name="cd_fab_close">Fechar menu</string>
+    <string name="folder_empty">Esta pasta está vazia. Arraste sites para cá ou toque em +.</string>
     <string name="folder_name_taken">Já existe uma pasta com esse nome</string>
     <string name="site_folder">Pasta</string>
 </resources>

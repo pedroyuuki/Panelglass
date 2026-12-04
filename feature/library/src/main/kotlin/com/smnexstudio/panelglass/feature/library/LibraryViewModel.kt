@@ -17,6 +17,7 @@ import com.smnexstudio.panelglass.core.model.EngineId
 import com.smnexstudio.panelglass.core.model.Folder
 import com.smnexstudio.panelglass.core.model.HistoryEntry
 import com.smnexstudio.panelglass.core.model.Lang
+import com.smnexstudio.panelglass.core.model.LibraryItemKey
 import com.smnexstudio.panelglass.core.model.Settings
 import com.smnexstudio.panelglass.core.model.Site
 import com.smnexstudio.panelglass.core.model.WebUrl
@@ -77,6 +78,9 @@ class LibraryViewModel @Inject constructor(
         folderRepo.delete(id)
         if (_openFolderId.value == id) _openFolderId.value = null
     }
+
+    /** Saves the order the list was left in (the visible root list, or the open folder's sites). */
+    fun reorder(keys: List<LibraryItemKey>) = viewModelScope.launch { sites.reorder(keys) }
 
     fun moveToFolder(siteId: Long, folderId: Long?) = viewModelScope.launch { sites.moveToFolder(siteId, folderId) }
 

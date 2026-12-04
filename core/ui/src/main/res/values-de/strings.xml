@@ -845,6 +845,11 @@
     </plurals>
     <string name="folder_none">Keiner</string>
     <string name="folder_remove_drop">Aus dem Ordner nehmen</string>
+    <string name="fab_new_folder">Neuer Ordner</string>
+    <string name="fab_add_site">Website hinzufügen</string>
+    <string name="cd_fab_add">Hinzufügen</string>
+    <string name="cd_fab_close">Menü schließen</string>
+    <string name="folder_empty">Dieser Ordner ist leer. Ziehe Websites hierher oder tippe auf +.</string>
     <string name="folder_name_taken">Ein Ordner mit diesem Namen existiert bereits</string>
     <string name="site_folder">Ordner</string>
 </resources>

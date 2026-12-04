@@ -913,6 +913,11 @@
     </plurals>
     <string name="folder_none">بلا</string>
     <string name="folder_remove_drop">إخراج من المجلد</string>
+    <string name="fab_new_folder">مجلد جديد</string>
+    <string name="fab_add_site">إضافة موقع</string>
+    <string name="cd_fab_add">إضافة</string>
+    <string name="cd_fab_close">إغلاق القائمة</string>
+    <string name="folder_empty">هذا المجلد فارغ. اسحب المواقع إلى هنا أو اضغط +.</string>
     <string name="folder_name_taken">يوجد مجلد بهذا الاسم بالفعل</string>
     <string name="site_folder">المجلد</string>
 </resources>

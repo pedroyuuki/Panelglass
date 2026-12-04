@@ -879,6 +879,11 @@
     </plurals>
     <string name="folder_none">Нет</string>
     <string name="folder_remove_drop">Убрать из папки</string>
+    <string name="fab_new_folder">Новая папка</string>
+    <string name="fab_add_site">Добавить сайт</string>
+    <string name="cd_fab_add">Добавить</string>
+    <string name="cd_fab_close">Закрыть меню</string>
+    <string name="folder_empty">Эта папка пуста. Перетащите сюда сайты или нажмите +.</string>
     <string name="folder_name_taken">Папка с таким названием уже существует</string>
     <string name="site_folder">Папка</string>
 </resources>

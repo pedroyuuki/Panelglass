@@ -828,6 +828,11 @@
     </plurals>
     <string name="folder_none">无</string>
     <string name="folder_remove_drop">移出文件夹</string>
+    <string name="fab_new_folder">新建文件夹</string>
+    <string name="fab_add_site">添加网站</string>
+    <string name="cd_fab_add">添加</string>
+    <string name="cd_fab_close">关闭菜单</string>
+    <string name="folder_empty">此文件夹为空。将网站拖到这里，或点按 +。</string>
     <string name="folder_name_taken">已存在同名文件夹</string>
     <string name="site_folder">文件夹</string>
 </resources>

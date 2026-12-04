@@ -846,6 +846,11 @@
     </plurals>
     <string name="folder_none">Aucun</string>
     <string name="folder_remove_drop">Sortir du dossier</string>
+    <string name="fab_new_folder">Nouveau dossier</string>
+    <string name="fab_add_site">Ajouter un site</string>
+    <string name="cd_fab_add">Ajouter</string>
+    <string name="cd_fab_close">Fermer le menu</string>
+    <string name="folder_empty">Ce dossier est vide. Faites glisser des sites ici ou touchez +.</string>
     <string name="folder_name_taken">Un dossier portant ce nom existe déjà</string>
     <string name="site_folder">Dossier</string>
 </resources>

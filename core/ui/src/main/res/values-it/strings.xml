@@ -846,6 +846,11 @@
     </plurals>
     <string name="folder_none">Nessuna</string>
     <string name="folder_remove_drop">Togli dalla cartella</string>
+    <string name="fab_new_folder">Nuova cartella</string>
+    <string name="fab_add_site">Aggiungi sito</string>
+    <string name="cd_fab_add">Aggiungi</string>
+    <string name="cd_fab_close">Chiudi menu</string>
+    <string name="folder_empty">Questa cartella è vuota. Trascina qui i siti o tocca +.</string>
     <string name="folder_name_taken">Esiste già una cartella con questo nome</string>
     <string name="site_folder">Cartella</string>
 </resources>

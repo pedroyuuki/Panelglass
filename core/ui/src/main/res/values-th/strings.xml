@@ -828,6 +828,11 @@
     </plurals>
     <string name="folder_none">ไม่มี</string>
     <string name="folder_remove_drop">นำออกจากโฟลเดอร์</string>
+    <string name="fab_new_folder">โฟลเดอร์ใหม่</string>
+    <string name="fab_add_site">เพิ่มเว็บไซต์</string>
+    <string name="cd_fab_add">เพิ่ม</string>
+    <string name="cd_fab_close">ปิดเมนู</string>
+    <string name="folder_empty">โฟลเดอร์นี้ว่างอยู่ ลากเว็บไซต์มาที่นี่หรือแตะ +</string>
     <string name="folder_name_taken">มีโฟลเดอร์ชื่อนี้อยู่แล้ว</string>
     <string name="site_folder">โฟลเดอร์</string>
 </resources>

@@ -34,7 +34,9 @@ import com.smnexstudio.panelglass.core.data.repo.FolderRepository
 import com.smnexstudio.panelglass.core.data.repo.HistoryRepository
 import com.smnexstudio.panelglass.core.data.repo.SiteRepository
 import com.smnexstudio.panelglass.core.model.Lang
+import com.smnexstudio.panelglass.core.model.LibraryItemKey
 import com.smnexstudio.panelglass.core.model.Site
+import com.smnexstudio.panelglass.core.model.rootItems
 import com.smnexstudio.panelglass.core.ui.uiName
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -127,6 +129,49 @@ class LibraryScreenTest {
         library()
         compose.onNodeWithText(s(UiR.string.library_empty)).assertExists()
         compose.onNodeWithText(s(UiR.string.library_add_site_row)).assertExists()
+        compose.onNodeWithText(s(UiR.string.folder_new)).assertExists()
+        compose.onNodeWithContentDescription(s(UiR.string.cd_fab_add)).assertExists()
+    }
+
+    @Test fun theDashedRowsAreGoneOnceASiteExists() {
+        add("Inkwell", "https://comics.example.org/")
+        library()
+        waitFor("Inkwell")
+        assertTrue(!shown(s(UiR.string.library_add_site_row)))
+        assertTrue(!shown(s(UiR.string.folder_new)))
+        assertTrue(!shown(s(UiR.string.library_empty)))
+        compose.onNodeWithContentDescription(s(UiR.string.cd_fab_add)).assertExists()
+    }
+
+    @Test fun theDashedRowsAndEmptyTextAreGoneOnceAFolderExists() {
+        folder("Manga")
+        library()
+        waitFor("Manga")
+        assertTrue(!shown(s(UiR.string.library_add_site_row)))
+        assertTrue(!shown(s(UiR.string.folder_new)))
+        assertTrue("an empty text with a folder present is wrong", !shown(s(UiR.string.library_empty)))
+    }
+
+    @Test fun theFabOffersANewFolderOrASiteAtTheRoot() {
+        add("Inkwell", "https://comics.example.org/")
+        library()
+        waitFor("Inkwell")
+        compose.onNodeWithContentDescription(s(UiR.string.cd_fab_add)).tap()
+        waitFor(s(UiR.string.fab_new_folder))
+        compose.onNodeWithText(s(UiR.string.fab_add_site)).assertExists()
+        compose.onNodeWithText(s(UiR.string.fab_new_folder)).tap()
+        waitFor(s(UiR.string.folder_name))
+    }
+
+    @Test fun theFabAddsASiteStraightAwayInsideAFolder() {
+        folder("Manga")
+        library()
+        waitFor("Manga")
+        compose.onNodeWithText("Manga").tap()
+        waitFor(s(UiR.string.folder_empty))
+        compose.onNodeWithContentDescription(s(UiR.string.cd_fab_add)).tap()
+        waitFor(s(UiR.string.site_add_title))
+        assertTrue("no folder option inside a folder", !shown(s(UiR.string.fab_new_folder)))
     }
 
     /** TalkBack can name every button on the list (each site card, its star and gear, the add row and search). */
@@ -282,7 +327,7 @@ class LibraryScreenTest {
     }
     private fun folderIdOf(name: String) = saved().single { it.name == name }.folderId
 
-    @Test fun foldersListedAboveRootSites() {
+    @Test fun rootListFollowsTheSharedOrder() {
         val f = folder("Manga")
         inFolder("Inkwell", "https://comics.example.org/", null)
         inFolder("Hidden", "https://hidden.example.org/", f)
@@ -291,7 +336,6 @@ class LibraryScreenTest {
         waitFor("Manga")
         assertTrue(rootCenter("Manga").y < rootCenter("Inkwell").y)
         assertTrue("a folder's sites are not in the root list", !shown("Hidden"))
-        compose.onNodeWithText(s(UiR.string.folder_new)).assertExists()
     }
 
     @Test fun tapFolderShowsOnlyItsSites() {
@@ -324,8 +368,8 @@ class LibraryScreenTest {
         library()
         waitFor("Manga")
         compose.onNodeWithText("Manga").tap()
-        waitFor(s(UiR.string.library_add_site_row))
-        compose.onNodeWithText(s(UiR.string.library_add_site_row)).tap()
+        waitFor(s(UiR.string.folder_empty))
+        compose.onNodeWithContentDescription(s(UiR.string.cd_fab_add)).tap()
         compose.onNode(hasSetTextAction() and hasText(s(UiR.string.site_url))).performTextInput("https://comics.example.org/")
         compose.onNodeWithText(s(UiR.string.action_add).uppercase()).tap()
         eventually { saved().size == 1 }
@@ -336,7 +380,9 @@ class LibraryScreenTest {
         folder("Manga")
         library()
         waitFor("Manga")
-        compose.onNodeWithText(s(UiR.string.folder_new)).tap()
+        compose.onNodeWithContentDescription(s(UiR.string.cd_fab_add)).tap()
+        waitFor(s(UiR.string.fab_new_folder))
+        compose.onNodeWithText(s(UiR.string.fab_new_folder)).tap()
         compose.onNode(hasSetTextAction() and hasText(s(UiR.string.folder_name))).performTextInput("manga")
         compose.onNodeWithText(s(UiR.string.action_add).uppercase()).tap()
         waitFor(s(UiR.string.folder_name_taken))
@@ -375,7 +421,7 @@ class LibraryScreenTest {
         assertTrue("a drag is not a tap", opened.isEmpty())
     }
 
-    @Test fun dropOutsideEveryTargetCancels() {
+    @Test fun dropBelowTheListNeverMovesASiteIntoAFolder() {
         folder("Manga")
         inFolder("Inkwell", "https://comics.example.org/", null)
         library()
@@ -405,6 +451,59 @@ class LibraryScreenTest {
         eventually { folderIdOf("Hidden") == null }
     }
 
+    private fun names() = saved().map { it.name }
+    private fun dragTo(from: Offset, to: Offset) {
+        compose.onRoot().performTouchInput { down(from) }
+        compose.mainClock.advanceTimeBy(700)
+        compose.onRoot().performTouchInput { moveTo(Offset(from.x, (from.y + to.y) / 2)); moveTo(to); up() }
+    }
+
+    @Test fun dragASiteAboveAnotherSavesTheNewOrder() {
+        add("Alpha", "https://a.example.org/")
+        add("Beta", "https://b.example.org/")
+        library()
+        waitFor("Beta")
+        val beta = rootCenter("Beta")
+        val alpha = rootCenter("Alpha")
+        dragTo(beta, Offset(alpha.x, alpha.y - 30f))
+        eventually { names() == listOf("Beta", "Alpha") }
+        assertTrue("a drag is not a tap", opened.isEmpty())
+    }
+
+    @Test fun aSiteCanBeDraggedAboveAFolderAndAFolderBackAboveASite() {
+        val f = folder("Manga")
+        add("Alpha", "https://a.example.org/")
+        library()
+        waitFor("Alpha")
+        val alpha = rootCenter("Alpha")
+        val manga = rootCenter("Manga")
+        dragTo(alpha, Offset(manga.x, manga.y - 40f))
+        eventually { rootItems(runBlocking { FolderRepository(db).folders.first() }, saved()).first().key == LibraryItemKey.OfSite(saved().single().id) }
+        // Now the folder, held and dragged back above the site.
+        waitFor("Manga")
+        val folderAt = rootCenter("Manga")
+        val siteAt = rootCenter("Alpha")
+        dragTo(folderAt, Offset(siteAt.x, siteAt.y - 30f))
+        eventually { rootItems(runBlocking { FolderRepository(db).folders.first() }, saved()).first().key == LibraryItemKey.OfFolder(f) }
+        assertTrue("holding a folder drags it; it does not open the rename sheet", !shown(s(UiR.string.folder_rename)))
+    }
+
+    @Test fun searchingDoesNotAllowReordering() {
+        add("Alpha", "https://a.example.org/")
+        add("Beta", "https://b.example.org/")
+        library()
+        waitFor("Beta")
+        compose.onNode(hasSetTextAction()).performTextInput("example")
+        compose.waitForIdle()
+        val beta = rootCenter("Beta")
+        val alpha = rootCenter("Alpha")
+        dragTo(beta, Offset(alpha.x, alpha.y - 30f))
+        compose.waitForIdle()
+        Thread.sleep(300)
+        compose.waitForIdle()
+        assertEquals(listOf("Alpha", "Beta"), names())
+    }
+
     @Test fun gearFolderPickerMovesSite() {
         val f = folder("Manga")
         inFolder("Inkwell", "https://comics.example.org/", null)
@@ -418,12 +517,12 @@ class LibraryScreenTest {
         eventually { folderIdOf("Inkwell") == f }
     }
 
-    @Test fun holdingAFolderOffersRenameAndDelete() {
+    @Test fun theFolderMoreButtonOffersRenameAndDelete() {
         val f = folder("Manga")
         inFolder("Inkwell", "https://comics.example.org/", f)
         library()
         waitFor("Manga")
-        compose.onNodeWithText("Manga").performSemanticsAction(SemanticsActions.OnLongClick)
+        compose.onNodeWithContentDescription(s(UiR.string.cd_more)).tap()
         waitFor(s(UiR.string.folder_rename))
         compose.onNodeWithText(s(UiR.string.folder_delete)).tap()
         waitFor(s(UiR.string.folder_delete_body))

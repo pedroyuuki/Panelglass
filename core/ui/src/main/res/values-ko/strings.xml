@@ -828,6 +828,11 @@
     </plurals>
     <string name="folder_none">없음</string>
     <string name="folder_remove_drop">폴더에서 빼기</string>
+    <string name="fab_new_folder">새 폴더</string>
+    <string name="fab_add_site">사이트 추가</string>
+    <string name="cd_fab_add">추가</string>
+    <string name="cd_fab_close">메뉴 닫기</string>
+    <string name="folder_empty">이 폴더는 비어 있습니다. 사이트를 여기로 끌어 놓거나 +를 탭하세요.</string>
     <string name="folder_name_taken">같은 이름의 폴더가 이미 있습니다</string>
     <string name="site_folder">폴더</string>
 </resources>

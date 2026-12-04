@@ -828,6 +828,11 @@
     </plurals>
     <string name="folder_none">なし</string>
     <string name="folder_remove_drop">フォルダから出す</string>
+    <string name="fab_new_folder">新しいフォルダ</string>
+    <string name="fab_add_site">サイトを追加</string>
+    <string name="cd_fab_add">追加</string>
+    <string name="cd_fab_close">メニューを閉じる</string>
+    <string name="folder_empty">このフォルダは空です。サイトをここにドラッグするか、+ をタップしてください。</string>
     <string name="folder_name_taken">同じ名前のフォルダがすでにあります</string>
     <string name="site_folder">フォルダ</string>
 </resources>
