@@ -76,6 +76,7 @@ import com.smnexstudio.panelglass.core.data.export.ExportFolders
 import com.smnexstudio.panelglass.core.model.CustomProvider
 import com.smnexstudio.panelglass.core.model.EngineId
 import com.smnexstudio.panelglass.core.model.FontRole
+import com.smnexstudio.panelglass.core.model.ThemeMode
 import com.smnexstudio.panelglass.core.model.ModelState
 import com.smnexstudio.panelglass.core.model.QwenBackend
 import com.smnexstudio.panelglass.core.model.SfxMode
@@ -316,7 +317,7 @@ private fun LanguagesPage(vm: SettingsViewModel, sheets: SettingsSheets, onBack:
                 val canSwap = vm.canSwap(s)
                 IconButton(onClick = { vm.swapLanguages() }, enabled = canSwap, modifier = Modifier.padding(horizontal = 4.dp)) {
                     Box(Modifier.size(44.dp).clip(RoundedCornerShape(22.dp)).background(if (canSwap) Tokens.Yellow else Tokens.Border), contentAlignment = Alignment.Center) {
-                        Icon(Icons.Filled.SwapHoriz, contentDescription = stringResource(UiR.string.set_swap), tint = Tokens.Ink)
+                        Icon(Icons.Filled.SwapHoriz, contentDescription = stringResource(UiR.string.set_swap), tint = if (canSwap) Tokens.OnYellow else Tokens.InkFaint)
                     }
                 }
                 LanguageButton(stringResource(UiR.string.lang_translate_to), s.defaultTargetLang.uiName(), Modifier.weight(1f)) { sheets.tgt = true }
@@ -676,18 +677,18 @@ private fun StoragePage(vm: SettingsViewModel, sheets: SettingsSheets, onBack: (
     fun size(b: Long) = Formatter.formatShortFileSize(context, b)
     SettingsPageFrame(pageTitle(SettingsPage.STORAGE), onBack) {
         val st = storage
-        Column(Modifier.padding(start = 16.dp, end = 16.dp, top = 12.dp).fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(Tokens.Ink).padding(18.dp)) {
-            Text(stringResource(UiR.string.set_storage_uses), fontSize = 13.sp, color = Tokens.Card.copy(alpha = 0.75f))
-            Text(st?.let { size(it.total) } ?: "…", fontFamily = Jakarta, fontWeight = FontWeight.W800, fontSize = 32.sp, color = Tokens.Card)
+        Column(Modifier.padding(start = 16.dp, end = 16.dp, top = 12.dp).fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(Tokens.Chrome).padding(18.dp)) {
+            Text(stringResource(UiR.string.set_storage_uses), fontSize = 13.sp, color = Tokens.OnChrome.copy(alpha = 0.75f))
+            Text(st?.let { size(it.total) } ?: "…", fontFamily = Jakarta, fontWeight = FontWeight.W800, fontSize = 32.sp, color = Tokens.OnChrome)
             if (st != null && st.total > 0) {
                 Spacer(Modifier.height(12.dp))
                 UsageBar(
-                    listOf((st.models + st.packs).toFloat() / st.total to Tokens.Yellow, st.studio.toFloat() / st.total to Tokens.Sky, st.cache.toFloat() / st.total to Tokens.Card),
-                    Tokens.Card.copy(alpha = 0.18f), height = 12,
+                    listOf((st.models + st.packs).toFloat() / st.total to Tokens.Yellow, st.studio.toFloat() / st.total to Tokens.Sky, st.cache.toFloat() / st.total to Tokens.OnChrome),
+                    Tokens.OnChrome.copy(alpha = 0.18f), height = 12,
                 )
             }
             st?.free?.let {
-                Text(stringResource(UiR.string.set_storage_free, size(it)), fontSize = 12.sp, color = Tokens.Card.copy(alpha = 0.75f), modifier = Modifier.padding(top = 10.dp))
+                Text(stringResource(UiR.string.set_storage_free, size(it)), fontSize = 12.sp, color = Tokens.OnChrome.copy(alpha = 0.75f), modifier = Modifier.padding(top = 10.dp))
             }
         }
 
@@ -733,6 +734,9 @@ private fun AppearancePage(vm: SettingsViewModel, sheets: SettingsSheets, onBack
     val context = LocalContext.current
     val appLang = remember { AppLocale.current(context) }
     SettingsPageFrame(pageTitle(SettingsPage.APPEARANCE), onBack) {
+        SectionLabel(stringResource(UiR.string.settings_mode))
+        ModeCard(selected = s.themeMode, onSelect = { vm.setThemeMode(it) })
+
         SectionLabel(stringResource(UiR.string.settings_theme))
         ThemeGrid(selectedTheme = s.appTheme, onSelect = { vm.setTheme(it) }, modifier = Modifier.padding(horizontal = 16.dp))
 
@@ -761,6 +765,31 @@ private fun AppearancePage(vm: SettingsViewModel, sheets: SettingsSheets, onBack
             }
         }
         PageNote(stringResource(UiR.string.set_app_language_note))
+    }
+}
+
+/** Light, Dark or Follow the phone: one choice for all four themes (the cards below preview them in the mode chosen). */
+@Composable
+internal fun ModeCard(selected: ThemeMode, onSelect: (ThemeMode) -> Unit) {
+    TokenCard(Modifier.padding(horizontal = 16.dp)) {
+        listOf(ThemeMode.LIGHT, ThemeMode.DARK, ThemeMode.SYSTEM).forEachIndexed { i, mode ->
+            if (i > 0) CardDivider()
+            val label = stringResource(
+                when (mode) {
+                    ThemeMode.LIGHT -> UiR.string.mode_light
+                    ThemeMode.DARK -> UiR.string.mode_dark
+                    ThemeMode.SYSTEM -> UiR.string.mode_system
+                },
+            )
+            Row(
+                Modifier.fillMaxWidth().selectable(selected = mode == selected, role = Role.RadioButton) { onSelect(mode) }
+                    .padding(horizontal = 14.dp, vertical = 12.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(label, style = MaterialTheme.typography.bodyLarge, color = Tokens.Ink, modifier = Modifier.weight(1f))
+                CheckDisc(mode == selected)
+            }
+        }
     }
 }
 

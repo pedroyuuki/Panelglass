@@ -31,6 +31,8 @@ data class Settings(
     val translateOnOpen: Boolean = false,
     val blockListUpdatedAt: Long = 0L,
     val appTheme: AppTheme = AppTheme.DEFAULT,
+    /** Light, dark or follow the phone (the default); applies to every [appTheme]. */
+    val themeMode: ThemeMode = ThemeMode.SYSTEM,
     /** Where Qwen runs; [QwenBackend.AUTO] decides by the phone's RAM. */
     val qwenBackend: QwenBackend = QwenBackend.AUTO,
     /** Notes for the AI engines on every series (tone, honorifics); a series adds its own in the reader. */
@@ -64,11 +66,29 @@ data class Settings(
         val RETIRED_MODELS = setOf("gemini-2.5-flash", "gemini-2.0-flash", "gemini-2.0-flash-lite")
     }
 
-    /** Resolves per-site overrides onto the global defaults. */
+    /** The model for [id]: [siteModel] when usable (not blank, not retired), else [modelFor]; null without a model. */
+    internal fun resolveModel(id: EngineId, siteModel: String?): String? =
+        if (id.hasModel) siteModel?.trim()?.takeIf { it.isNotEmpty() && it !in RETIRED_MODELS } ?: modelFor(id) else null
+
+    /**
+     * What to store on a site for a pick of [pickedEngine] (null: follow the default) and [pickedModel]: a model equal
+     * to the engine's global one, or an engine equal to the global one without a model of its own, is "no override"
+     * (null), so the site keeps following later Settings changes. A model of its own binds its engine.
+     */
+    fun siteChoice(pickedEngine: EngineId?, pickedModel: String?): Pair<EngineId?, String?> {
+        val eff = pickedEngine ?: engineId
+        var m = pickedModel?.trim()?.takeIf { it.isNotEmpty() }
+        if (!eff.hasModel || m == modelFor(eff)) m = null
+        val e = if (m == null && eff == engineId) null else eff.takeIf { pickedEngine != null || m != null }
+        return e to m
+    }
+
+    /** Resolves per-site overrides onto the global defaults. A site's model only counts together with its engine. */
     fun resolve(site: Site?): TranslateConfig = TranslateConfig(
         src = site?.sourceLang ?: defaultSourceLang,
         tgt = site?.targetLang ?: defaultTargetLang,
         engineId = site?.engineId ?: engineId,
+        model = resolveModel(site?.engineId ?: engineId, site?.model?.takeIf { site.engineId != null }),
         sfxMode = sfxMode,
         freeTextMode = freeTextMode,
         fontId = readerFontId,

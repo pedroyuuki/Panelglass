@@ -13,7 +13,7 @@ Welcome to the **Panelglass** documentation hub. This guide organizes the comple
 | [**Detection & OCR**](DETECTION_AND_OCR.md)             | Vision / ML Engineers    | RT-DETR-v2 detector, PP-OCRv6 2nd pass, manga-ocr, ML Kit, region building      |
 | [**Translation Quality**](TRANSLATION_QUALITY.md)       | Users, Translators       | Engine selection, glossary, pronoun tracking, translation notes, sound effects  |
 | [**Memory Usage**](MEMORY_USAGE.md)                     | Performance Engineers    | Real-device RAM benchmarks, heap budgets, model lifecycle, leak prevention      |
-| [**Testing Catalogue**](TESTING.md)                     | QA, Contributors         | 879 JVM unit tests, instrumented tests, real-device manual verification checks |
+| [**Testing Catalogue**](TESTING.md)                     | QA, Contributors         | 1032 JVM unit tests, instrumented tests, real-device manual verification checks |
 | [**Local Readers Proposal**](PROPOSAL_LOCAL_READERS.md) | Product, Contributors    | Design proposal for archive formats (CBZ, 7z) and global screen overlays        |
 | [**Contributing Guide**](../CONTRIBUTING.md)            | Contributors             | PR guidelines, coding standards, release checklist, branch conventions          |
 | [**Changelog**](../CHANGELOG.md)                        | All                      | Version history, recent features, breaking changes, and bug fixes               |

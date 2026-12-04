@@ -1,7 +1,13 @@
 package com.smnexstudio.panelglass.core.data.repo
 
 import com.smnexstudio.panelglass.core.data.db.PanelglassDb
+import com.smnexstudio.panelglass.core.data.db.byName
+import androidx.room.withTransaction
+import com.smnexstudio.panelglass.core.model.EngineId
+import com.smnexstudio.panelglass.core.model.Folder
 import com.smnexstudio.panelglass.core.model.GlossaryEntry
+import com.smnexstudio.panelglass.core.model.LibraryItemKey
+import com.smnexstudio.panelglass.core.model.ReadingSpot
 import com.smnexstudio.panelglass.core.model.HistoryEntry
 import com.smnexstudio.panelglass.core.model.SeriesNotes
 import com.smnexstudio.panelglass.core.model.SfxCacheEntry
@@ -15,19 +21,83 @@ import javax.inject.Singleton
 class SiteRepository @Inject constructor(private val db: PanelglassDb) {
     val sites: Flow<List<Site>> = db.sites().observeAll()
 
+    /** The favorites, the one read most recently first; those never read follow, by name. */
+    val favorites: Flow<List<Site>> = db.sites().observeFavorites()
+
     suspend fun byId(id: Long): Site? = db.sites().byId(id)
 
     /** The site that owns [url] ([Site.bestMatch]: host, then the longest saved path), so per-site settings apply while browsing. */
     suspend fun forUrl(url: String): Site? = Site.bestMatch(db.sites().all(), url)
 
     suspend fun add(site: Site): Long {
-        val order = db.sites().nextSortOrder()
-        return db.sites().upsert(site.copy(sortOrder = order))
+        return db.withTransaction { db.sites().upsert(site.copy(sortOrder = db.sites().nextRootOrder())) }
     }
 
     suspend fun update(site: Site) = db.sites().update(site)
+    /** Writes only what the library's settings sheet edits; reading progress and folder are left as they are. */
+    suspend fun updateSettings(site: Site) = db.sites().updateSettings(
+        site.id, site.name, site.url, site.sourceLang, site.targetLang, site.engineId, site.model, site.adBlockEnabled, site.favorite,
+    )
     suspend fun delete(site: Site) = db.sites().delete(site)
-    suspend fun setPinned(site: Site, pinned: Boolean) = db.sites().update(site.copy(pinned = pinned))
+    suspend fun setFavorite(site: Site, favorite: Boolean) = db.sites().setFavorite(site.id, favorite)
+
+    /** The site goes to the end of [folderId], or of the root list when null. */
+    suspend fun moveToFolder(siteId: Long, folderId: Long?) = db.withTransaction {
+        val order = if (folderId == null) db.sites().nextRootOrder() else db.sites().nextOrderInFolder(folderId)
+        db.sites().setFolder(siteId, folderId, order)
+    }
+
+    /**
+     * Saves the order of the visible list: every item's `sortOrder` becomes its index in [keys], in one transaction,
+     * with partial updates only (never a full row from a stale copy). The root list passes folders and sites mixed;
+     * an open folder passes only its sites.
+     */
+    suspend fun reorder(keys: List<LibraryItemKey>) = db.withTransaction {
+        keys.forEachIndexed { index, key ->
+            when (key) {
+                is LibraryItemKey.OfSite -> db.sites().setSortOrder(key.id, index)
+                is LibraryItemKey.OfFolder -> db.folders().setSortOrder(key.id, index)
+            }
+        }
+    }
+    suspend fun saveProgress(siteId: Long, spot: ReadingSpot) = db.sites().saveProgress(
+        siteId, spot.url, spot.title, spot.readAt, spot.anchorKey, spot.anchorOffset, spot.scrollFraction,
+    )
+    suspend fun clearProgress(siteId: Long) = db.sites().clearProgress(siteId)
+    suspend fun setEngine(siteId: Long, engineId: EngineId?, model: String?) = db.sites().setEngine(siteId, engineId, model)
+    suspend fun setAdBlock(siteId: Long, enabled: Boolean) = db.sites().setAdBlock(siteId, enabled)
+}
+
+enum class FolderNameProblem { BLANK, TAKEN }
+
+class FolderNameException(val reason: FolderNameProblem) : Exception(reason.name)
+
+@Singleton
+class FolderRepository @Inject constructor(private val db: PanelglassDb) {
+    val folders: Flow<List<Folder>> = db.folders().observeAll()
+
+    /** The trimmed [name], or why it cannot be used: blank, or another folder (not [selfId]) has it, ignoring case. */
+    private suspend fun check(name: String, selfId: Long?): Result<String> {
+        val clean = name.trim()
+        if (clean.isEmpty()) return Result.failure(FolderNameException(FolderNameProblem.BLANK))
+        val other = db.folders().byName(clean)
+        if (other != null && other.id != selfId) return Result.failure(FolderNameException(FolderNameProblem.TAKEN))
+        return Result.success(clean)
+    }
+
+    suspend fun create(name: String): Result<Long> = check(name, null).map { clean ->
+        db.folders().insert(Folder(name = clean, sortOrder = db.sites().nextRootOrder(), createdAt = System.currentTimeMillis()))
+    }
+
+    suspend fun rename(id: Long, name: String): Result<Unit> = check(name, id).map { clean -> db.folders().rename(id, clean) }
+
+    /** Its sites go back to the library root. */
+    suspend fun delete(id: Long) = db.withTransaction {
+        // They join the end of the root list, in the order the folder showed them.
+        db.sites().idsInFolder(id).forEach { db.sites().setSortOrder(it, db.sites().nextRootOrder()) }
+        db.sites().clearFolder(id)
+        db.folders().delete(id)
+    }
 }
 
 @Singleton

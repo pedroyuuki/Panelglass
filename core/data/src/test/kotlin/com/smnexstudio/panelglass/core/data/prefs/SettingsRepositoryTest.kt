@@ -12,6 +12,7 @@ import com.smnexstudio.panelglass.core.model.Lang
 import com.smnexstudio.panelglass.core.model.QwenBackend
 import com.smnexstudio.panelglass.core.model.Settings
 import com.smnexstudio.panelglass.core.model.SfxMode
+import com.smnexstudio.panelglass.core.model.ThemeMode
 import com.smnexstudio.panelglass.core.model.TranslationNotes
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
@@ -93,6 +94,27 @@ class SettingsRepositoryTest {
         assertEquals(Lang.JA, s.defaultSourceLang)
         assertEquals(QwenBackend.AUTO, s.qwenBackend)
         assertEquals(Settings().appTheme, s.appTheme)
+    }
+
+    /** Light, dark or follow the phone: new and updating installs follow the phone, a choice is kept, junk reads as the default. */
+    @Test fun theThemeModeFollowsThePhoneUntilChosenAndIsKept() = runBlocking {
+        assertEquals(ThemeMode.SYSTEM, repo.current().themeMode)
+        repo.setThemeMode(ThemeMode.DARK)
+        assertEquals(ThemeMode.DARK, repo.current().themeMode)
+        repo.setThemeMode(ThemeMode.LIGHT)
+        assertEquals(ThemeMode.LIGHT, repo.current().themeMode)
+        repo.setThemeMode(ThemeMode.SYSTEM)
+        assertEquals(ThemeMode.SYSTEM, repo.current().themeMode)
+        raw("themeMode", "sepia")
+        assertEquals(ThemeMode.SYSTEM, repo.current().themeMode)
+    }
+
+    @Test fun theThemeModeIsIndependentOfTheTheme() = runBlocking {
+        repo.setAppTheme(com.smnexstudio.panelglass.core.model.AppTheme.PAPER_INK)
+        repo.setThemeMode(ThemeMode.DARK)
+        val s = repo.current()
+        assertEquals(com.smnexstudio.panelglass.core.model.AppTheme.PAPER_INK, s.appTheme)
+        assertEquals(ThemeMode.DARK, s.themeMode)
     }
 
     /** Notes never saved read as the default; notes the user cleared stay empty and never come back. */

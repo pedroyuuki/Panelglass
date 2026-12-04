@@ -19,10 +19,12 @@
     <string name="cd_dismiss">閉じる</string>
     <string name="cd_remove">削除</string>
     <string name="cd_logo">Panelglass のロゴ</string>
-    <string name="cd_pin">ピン留め</string>
-    <string name="cd_unpin">ピン留めを解除</string>
+    <string name="cd_favorite">お気に入りに追加</string>
+    <string name="cd_unfavorite">お気に入りから削除</string>
+    <string name="cd_site_settings">設定</string>
 
     <string name="nav_sites">サイト</string>
+    <string name="nav_favorites">お気に入り</string>
     <string name="nav_history">履歴</string>
     <string name="nav_settings">設定</string>
 
@@ -45,7 +47,6 @@
 
     <string name="library_subtitle">読書リスト</string>
     <string name="library_search">サイトを検索、または URL を入力</string>
-    <string name="library_pinned">ピン留め</string>
     <string name="library_all_sites">すべてのサイト</string>
     <string name="library_add_site_row">+ サイトを追加</string>
     <string name="library_empty">まだサイトがありません。読んでいるコミックサイトを追加してください。Panelglass にはサイトの初期リストはありません。</string>
@@ -53,16 +54,23 @@
     <string name="site_url">URL</string>
     <string name="site_name">名前</string>
     <string name="site_name_optional">名前（任意）</string>
-    <string name="site_read_in">読む言語</string>
-    <string name="site_read">読む</string>
-    <string name="site_pin_to_top">上部にピン留め</string>
+    <string name="site_favorite">お気に入り</string>
+    <string name="site_engine">エンジン</string>
+    <string name="site_model">モデル</string>
+    <string name="site_default_value">デフォルト（%1$s）</string>
+    <string name="site_engine_needs_key">設定でキーを登録してください</string>
+    <string name="site_settings">サイト設定</string>
+    <string name="site_restart">最初から読み直す</string>
+    <string name="site_last_read">%1$s · %2$s</string>
 
     <string name="history_title">履歴</string>
     <string name="history_empty">読んだページがここに表示されます。</string>
+    <string name="favorites_empty">サイトの ⭐ をタップすると、ここに表示されます。</string>
 
     <string name="reader_adblock_on">広告ブロック オン</string>
     <string name="reader_adblock_off">広告ブロック オフ</string>
     <string name="reader_reload">再読み込み</string>
+    <string name="reader_resumed">前回の続きから再開します</string>
     <string name="reader_adblock_turn_off">このサイトで広告ブロックをオフ</string>
     <string name="reader_adblock_turn_on">このサイトで広告ブロックをオン</string>
     <string name="reader_retranslate">再翻訳</string>
@@ -76,6 +84,9 @@
     </plurals>
     <string name="reader_start">開始</string>
     <string name="reader_stop">停止</string>
+    <string name="reader_hide_bars">バーを非表示</string>
+    <string name="reader_show_bars">バーを表示</string>
+    <string name="reader_show_bars_error">バーを表示(エラーあり)</string>
     <string name="reader_screen_translated">画面を翻訳しました</string>
     <string name="reader_capture_failed">ページを取得できませんでした</string>
 
@@ -142,6 +153,10 @@
     <string name="settings_translation_model">翻訳モデル</string>
     <string name="settings_try">翻訳を試す</string>
     <string name="settings_theme">テーマ</string>
+    <string name="settings_mode">モード</string>
+    <string name="mode_light">ライト</string>
+    <string name="mode_dark">ダーク</string>
+    <string name="mode_system">端末の設定に合わせる</string>
     <string name="settings_fonts">フォント</string>
     <string name="settings_models">モデル</string>
     <string name="settings_keys_note">キーはこの端末に暗号化して保存され、選んだプロバイダ以外に送信されることはありません。</string>
@@ -810,4 +825,21 @@
     <string name="error_secure">%1$s に安全に接続できませんでした</string>
     <string name="error_model_not_found">%1$s ではこのキーでこのモデルを使えません。別のモデルを選んでください</string>
     <string name="action_try_model">%1$s を試す</string>
+    <string name="folder_new">+ 新しいフォルダ</string>
+    <string name="folder_name">フォルダ名</string>
+    <string name="folder_rename">名前を変更</string>
+    <string name="folder_delete">フォルダを削除</string>
+    <string name="folder_delete_body">サイトはメインのリストに戻ります。</string>
+    <plurals name="folder_count">
+        <item quantity="other">%d 件のサイト</item>
+    </plurals>
+    <string name="folder_none">なし</string>
+    <string name="folder_remove_drop">フォルダから出す</string>
+    <string name="fab_new_folder">新しいフォルダ</string>
+    <string name="fab_add_site">サイトを追加</string>
+    <string name="cd_fab_add">追加</string>
+    <string name="cd_fab_close">メニューを閉じる</string>
+    <string name="folder_empty">このフォルダは空です。サイトをここにドラッグするか、+ をタップしてください。</string>
+    <string name="folder_name_taken">同じ名前のフォルダがすでにあります</string>
+    <string name="site_folder">フォルダ</string>
 </resources>

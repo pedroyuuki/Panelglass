@@ -60,6 +60,7 @@ import androidx.compose.runtime.produceState
 import com.smnexstudio.panelglass.core.model.modelMayBeTheCause
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -78,6 +79,9 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.zIndex
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.smnexstudio.panelglass.core.model.EngineFailure
 import com.smnexstudio.panelglass.core.ui.PrimaryPill
@@ -113,6 +117,7 @@ fun ReaderScreen(
     val scroll by vm.scroll.collectAsStateWithLifecycle()
     val zoom by vm.zoom.collectAsStateWithLifecycle()
     val autoStart by vm.autoStart.collectAsStateWithLifecycle()
+    val resumed by vm.resumed.collectAsStateWithLifecycle()
     val pageText by vm.pageText.state.collectAsStateWithLifecycle()
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -193,6 +198,16 @@ fun ReaderScreen(
     // when the reader is closed for good.
     DisposableEffect(Unit) { onDispose { vm.cancelScan(restore = false); webView.onPause() } }
 
+    // Going to the background (or another screen): the reading position is written now, not at the next throttle tick.
+    val lifecycleOwner = LocalLifecycleOwner.current
+    DisposableEffect(lifecycleOwner) {
+        val observer = LifecycleEventObserver { _, event -> if (event == Lifecycle.Event.ON_STOP) vm.onHidden() }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+    }
+    // "Continuing where you left off": shown briefly after the saved spot was restored.
+    LaunchedEffect(resumed) { if (resumed) { kotlinx.coroutines.delay(2_500); vm.consumeResumed() } }
+
     // Translate-on-open (settings or the site): start once; Stop is then the user's to keep.
     LaunchedEffect(autoStart, ui.config != null) {
         if (autoStart && ui.config != null) {
@@ -234,16 +249,28 @@ fun ReaderScreen(
         }
     }
 
-    Column(Modifier.fillMaxSize().background(Tokens.Ink)) {
+    // Clean reading: only the page and the eye button. It survives a rotation and starts normal each time the reader opens.
+    var clean by rememberSaveable { mutableStateOf(false) }
+    // Showing or hiding the bars resizes the WebView once: a running session captures again when the size has settled.
+    var firstFrame by remember { mutableStateOf(true) }
+    LaunchedEffect(clean) {
+        if (firstFrame) { firstFrame = false; return@LaunchedEffect }
+        vm.onChromeToggled()
+    }
+
+    ReaderChromeFrame(
+        clean = clean, onCleanChange = { clean = it },
+        problem = screen.error != null || screen.failure != null,
+        top = {
         // ---- compact top bar ---------------------------------------------------------------
         // Drawn after the page (zIndex): until the WebView has its first frame its hardware draw clears whatever
         // was painted before it, which left this bar black while the bottom bar, painted later, showed.
-        Column(Modifier.fillMaxWidth().zIndex(1f).background(Tokens.Ink).statusBarsPadding()) {
+        Column(Modifier.fillMaxWidth().zIndex(1f).background(Tokens.Chrome).statusBarsPadding()) {
         Row(Modifier.fillMaxWidth().height(48.dp).padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-            IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(UiR.string.cd_back), tint = Tokens.Bg) }
+            IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(UiR.string.cd_back), tint = Tokens.OnChrome) }
             Row(
                 Modifier.weight(1f).height(36.dp)
-                    .background(Tokens.InkRaised, RoundedCornerShape(18.dp))
+                    .background(Tokens.ChromeRaised, RoundedCornerShape(18.dp))
                     .padding(horizontal = 10.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
@@ -258,7 +285,7 @@ fun ReaderScreen(
                     value = urlText,
                     onValueChange = { urlText = it; editing = true },
                     singleLine = true,
-                    textStyle = MaterialTheme.typography.bodyMedium.copy(color = Tokens.Bg, fontSize = 13.sp),
+                    textStyle = MaterialTheme.typography.bodyMedium.copy(color = Tokens.OnChrome, fontSize = 13.sp),
                     cursorBrush = SolidColor(Tokens.Yellow),
                     keyboardOptions = KeyboardOptions(imeAction = ImeAction.Go),
                     keyboardActions = KeyboardActions(onGo = { editing = false; focus.clearFocus(); vm.load(urlText) }),
@@ -266,7 +293,7 @@ fun ReaderScreen(
                 )
             }
             Box {
-                IconButton(onClick = { menu = true }) { Icon(Icons.Filled.MoreVert, contentDescription = stringResource(UiR.string.cd_more), tint = Tokens.Bg) }
+                IconButton(onClick = { menu = true }) { Icon(Icons.Filled.MoreVert, contentDescription = stringResource(UiR.string.cd_more), tint = Tokens.OnChrome) }
                 DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
                     DropdownMenuItem(text = { Text(stringResource(UiR.string.reader_reload)) }, onClick = { menu = false; vm.reload() })
                     DropdownMenuItem(text = { Text(stringResource(if (ui.adBlockEnabled) UiR.string.reader_adblock_turn_off else UiR.string.reader_adblock_turn_on)) }, onClick = { menu = false; vm.toggleAdBlock() })
@@ -282,7 +309,7 @@ fun ReaderScreen(
                 }
             }
         }
-        HorizontalDivider(thickness = 1.dp, color = Tokens.InkRaised)
+        HorizontalDivider(thickness = 1.dp, color = Tokens.ChromeRaised)
 
         // ---- translate bar ("Translate page") -----------------------------------------------
         if (pageText.open) {
@@ -292,7 +319,7 @@ fun ReaderScreen(
                 onTranslate = { vm.pageText.translate() }, onShowOriginal = { vm.pageText.showOriginal() },
                 onClose = { vm.pageText.close() }, onDownloadPacks = { vm.pageText.downloadPacks() },
             )
-            HorizontalDivider(thickness = 1.dp, color = Tokens.InkRaised)
+            HorizontalDivider(thickness = 1.dp, color = Tokens.ChromeRaised)
         }
 
         // ---- blocked-requests strip --------------------------------------------------------
@@ -310,21 +337,14 @@ fun ReaderScreen(
                 )
                 IconButton(onClick = { vm.dismissStrip() }, modifier = Modifier.size(28.dp)) { Icon(Icons.Filled.Close, contentDescription = stringResource(UiR.string.cd_dismiss), tint = Tokens.InkFaint, modifier = Modifier.size(14.dp)) }
             }
-            HorizontalDivider(thickness = 1.dp, color = Tokens.InkRaised)
+            HorizontalDivider(thickness = 1.dp, color = Tokens.ChromeRaised)
         }
         }
-
-        // ---- page ---------------------------------------------------------------------------
-        Box(Modifier.weight(1f).fillMaxWidth()) {
-            AndroidView(factory = { (webView.parent as? ViewGroup)?.removeView(webView); webView }, modifier = Modifier.fillMaxSize())
-            ScreenOverlayLayer(screen, scroll, zoom)
-            // Browser-style load bar, laid over the page so it never resizes the WebView.
-            LoadBar(ui.progress, Modifier.align(Alignment.TopCenter))
-        }
-
+        },
+        bottom = {
         // ---- persistent bottom bar ----------------------------------------------------------
-        HorizontalDivider(thickness = 1.dp, color = Tokens.InkRaised)
-        Column(Modifier.fillMaxWidth().background(Tokens.Ink).navigationBarsPadding()) {
+        HorizontalDivider(thickness = 1.dp, color = Tokens.ChromeRaised)
+        Column(Modifier.fillMaxWidth().background(Tokens.Chrome).navigationBarsPadding()) {
             val failure = screen.failure
             // A Gemini model to offer in place of the one that failed. Never a request: the key's last model list and
             // what this app's own calls saw decide it (ReaderViewModel.alternativeModel).
@@ -387,7 +407,7 @@ fun ReaderScreen(
                                 else -> pluralStringResource(UiR.plurals.reader_patches, screen.patches.size, screen.patches.size)
                             },
                             style = MaterialTheme.typography.bodyMedium,
-                            color = if (screen.error != null && !screen.working) Tokens.Error else Tokens.Bg,
+                            color = if (screen.error != null && !screen.working) Tokens.Error else Tokens.OnChrome,
                         )
                         Text( vm.engineLabel(), style = MaterialTheme.typography.labelSmall, color = Tokens.InkFaint)
                     }
@@ -397,13 +417,12 @@ fun ReaderScreen(
                     else TextAction(stringResource(UiR.string.reader_stop), Tokens.Yellow) { vm.stopScreen() }
                 }
             } else {
-                // idle: [ Start ] Gemini 2.5 Flash · JA → EN — the engine is chosen in Settings, the label only reports it.
+                // idle: Gemini 2.5 Flash · JA → EN  [ Start ] — Start sits where Stop will, so one place starts and stops.
+                // The engine is chosen in Settings, the label only reports it.
                 Row(
                     Modifier.fillMaxWidth().heightIn(min = BAR_ROW_HEIGHT).padding(horizontal = 16.dp, vertical = 8.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    PrimaryPill(stringResource(UiR.string.reader_start), onClick = { vm.startScreen { captureViewport(webView) } })
-                    Spacer(Modifier.size(16.dp))
                     Text(
                         text = vm.engineLabel(),
                         style = MaterialTheme.typography.bodyMedium,
@@ -412,10 +431,26 @@ fun ReaderScreen(
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                     )
+                    Spacer(Modifier.size(16.dp))
+                    PrimaryPill(stringResource(UiR.string.reader_start), onClick = { vm.startScreen { captureViewport(webView) } })
                 }
             }
         }
-    }
+        },
+        page = {
+        // ---- page ---------------------------------------------------------------------------
+            AndroidView(factory = { (webView.parent as? ViewGroup)?.removeView(webView); webView }, modifier = Modifier.fillMaxSize())
+            ScreenOverlayLayer(screen, scroll, zoom)
+            // Browser-style load bar, laid over the page so it never resizes the WebView.
+            LoadBar(ui.progress, Modifier.align(Alignment.TopCenter))
+            if (resumed) Text(
+                stringResource(UiR.string.reader_resumed),
+                style = MaterialTheme.typography.bodyMedium, color = Tokens.OnChrome,
+                modifier = Modifier.align(Alignment.BottomCenter).padding(16.dp)
+                    .background(Tokens.Chrome, RoundedCornerShape(20.dp)).padding(horizontal = 16.dp, vertical = 8.dp),
+            )
+        },
+    )
 }
 
 /** Height of the bottom bar's row in every state (the Start pill's row is the tallest, at about 62 dp). */

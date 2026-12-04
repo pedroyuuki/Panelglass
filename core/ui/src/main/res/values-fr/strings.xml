@@ -19,10 +19,12 @@
     <string name="cd_dismiss">Fermer</string>
     <string name="cd_remove">Retirer</string>
     <string name="cd_logo">Logo de Panelglass</string>
-    <string name="cd_pin">Épingler</string>
-    <string name="cd_unpin">Désépingler</string>
+    <string name="cd_favorite">Ajouter aux favoris</string>
+    <string name="cd_unfavorite">Retirer des favoris</string>
+    <string name="cd_site_settings">Paramètres</string>
 
     <string name="nav_sites">Sites</string>
+    <string name="nav_favorites">Favoris</string>
     <string name="nav_history">Historique</string>
     <string name="nav_settings">Paramètres</string>
 
@@ -45,7 +47,6 @@
 
     <string name="library_subtitle">Votre liste de lecture</string>
     <string name="library_search">Rechercher un site ou saisir une URL</string>
-    <string name="library_pinned">Épinglés</string>
     <string name="library_all_sites">Tous les sites</string>
     <string name="library_add_site_row">+ Ajouter un site</string>
     <string name="library_empty">Aucun site pour l’instant. Ajoutez les sites de BD que vous lisez ; Panelglass ne fournit jamais de liste par défaut.</string>
@@ -53,16 +54,23 @@
     <string name="site_url">URL</string>
     <string name="site_name">Nom</string>
     <string name="site_name_optional">Nom (facultatif)</string>
-    <string name="site_read_in">Lire en</string>
-    <string name="site_read">Lire</string>
-    <string name="site_pin_to_top">Épingler en haut</string>
+    <string name="site_favorite">Favori</string>
+    <string name="site_engine">Moteur</string>
+    <string name="site_model">Modèle</string>
+    <string name="site_default_value">Par défaut (%1$s)</string>
+    <string name="site_engine_needs_key">Configurez la clé dans Paramètres</string>
+    <string name="site_settings">Paramètres du site</string>
+    <string name="site_restart">Reprendre depuis le début</string>
+    <string name="site_last_read">%1$s · %2$s</string>
 
     <string name="history_title">Historique</string>
     <string name="history_empty">Les pages que vous lisez apparaissent ici.</string>
+    <string name="favorites_empty">Touchez le ⭐ d’un site pour le voir apparaître ici.</string>
 
     <string name="reader_adblock_on">Blocage des pubs activé</string>
     <string name="reader_adblock_off">Blocage des pubs désactivé</string>
     <string name="reader_reload">Recharger</string>
+    <string name="reader_resumed">Reprise là où vous vous étiez arrêté</string>
     <string name="reader_adblock_turn_off">Désactiver le blocage des pubs ici</string>
     <string name="reader_adblock_turn_on">Activer le blocage des pubs ici</string>
     <string name="reader_retranslate">Retraduire</string>
@@ -78,6 +86,9 @@
     </plurals>
     <string name="reader_start">Démarrer</string>
     <string name="reader_stop">Arrêter</string>
+    <string name="reader_hide_bars">Masquer les barres</string>
+    <string name="reader_show_bars">Afficher les barres</string>
+    <string name="reader_show_bars_error">Afficher les barres (il y a une erreur)</string>
     <string name="reader_screen_translated">Écran traduit</string>
     <string name="reader_capture_failed">Impossible de capturer la page</string>
 
@@ -146,6 +157,10 @@
     <string name="settings_translation_model">Modèle de traduction</string>
     <string name="settings_try">Essayer une traduction</string>
     <string name="settings_theme">Thème</string>
+    <string name="settings_mode">Mode</string>
+    <string name="mode_light">Clair</string>
+    <string name="mode_dark">Sombre</string>
+    <string name="mode_system">Suivre le téléphone</string>
     <string name="settings_fonts">Polices</string>
     <string name="settings_models">Modèles</string>
     <string name="settings_keys_note">Les clés sont chiffrées sur cet appareil et ne le quittent que pour le fournisseur que vous avez choisi.</string>
@@ -826,4 +841,23 @@
     <string name="error_secure">Connexion sécurisée à %1$s impossible</string>
     <string name="error_model_not_found">%1$s ne propose pas ce modèle pour votre clé ; choisissez-en un autre</string>
     <string name="action_try_model">Essayer %1$s</string>
+    <string name="folder_new">+ Nouveau dossier</string>
+    <string name="folder_name">Nom du dossier</string>
+    <string name="folder_rename">Renommer</string>
+    <string name="folder_delete">Supprimer le dossier</string>
+    <string name="folder_delete_body">Les sites reviennent dans la liste principale.</string>
+    <plurals name="folder_count">
+        <item quantity="one">%d site</item>
+        <item quantity="many">%d sites</item>
+        <item quantity="other">%d sites</item>
+    </plurals>
+    <string name="folder_none">Aucun</string>
+    <string name="folder_remove_drop">Sortir du dossier</string>
+    <string name="fab_new_folder">Nouveau dossier</string>
+    <string name="fab_add_site">Ajouter un site</string>
+    <string name="cd_fab_add">Ajouter</string>
+    <string name="cd_fab_close">Fermer le menu</string>
+    <string name="folder_empty">Ce dossier est vide. Faites glisser des sites ici ou touchez +.</string>
+    <string name="folder_name_taken">Un dossier portant ce nom existe déjà</string>
+    <string name="site_folder">Dossier</string>
 </resources>

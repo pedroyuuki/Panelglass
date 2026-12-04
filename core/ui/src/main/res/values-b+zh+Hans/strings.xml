@@ -19,10 +19,12 @@
     <string name="cd_dismiss">关闭</string>
     <string name="cd_remove">移除</string>
     <string name="cd_logo">Panelglass 标志</string>
-    <string name="cd_pin">置顶</string>
-    <string name="cd_unpin">取消置顶</string>
+    <string name="cd_favorite">收藏</string>
+    <string name="cd_unfavorite">取消收藏</string>
+    <string name="cd_site_settings">设置</string>
 
     <string name="nav_sites">网站</string>
+    <string name="nav_favorites">收藏</string>
     <string name="nav_history">历史</string>
     <string name="nav_settings">设置</string>
 
@@ -45,7 +47,6 @@
 
     <string name="library_subtitle">你的阅读列表</string>
     <string name="library_search">搜索网站或输入网址</string>
-    <string name="library_pinned">已置顶</string>
     <string name="library_all_sites">所有网站</string>
     <string name="library_add_site_row">+ 添加网站</string>
     <string name="library_empty">还没有网站。添加你常看的漫画网站；Panelglass 不附带任何默认网站列表。</string>
@@ -53,16 +54,23 @@
     <string name="site_url">网址</string>
     <string name="site_name">名称</string>
     <string name="site_name_optional">名称（可选）</string>
-    <string name="site_read_in">阅读语言</string>
-    <string name="site_read">阅读</string>
-    <string name="site_pin_to_top">置顶</string>
+    <string name="site_favorite">收藏</string>
+    <string name="site_engine">引擎</string>
+    <string name="site_model">模型</string>
+    <string name="site_default_value">默认（%1$s）</string>
+    <string name="site_engine_needs_key">请在设置中配置密钥</string>
+    <string name="site_settings">网站设置</string>
+    <string name="site_restart">从头开始</string>
+    <string name="site_last_read">%1$s · %2$s</string>
 
     <string name="history_title">历史</string>
     <string name="history_empty">你读过的页面会显示在这里。</string>
+    <string name="favorites_empty">点按网站上的 ⭐，它就会显示在这里。</string>
 
     <string name="reader_adblock_on">广告拦截已开启</string>
     <string name="reader_adblock_off">广告拦截已关闭</string>
     <string name="reader_reload">重新加载</string>
+    <string name="reader_resumed">从上次读到的地方继续</string>
     <string name="reader_adblock_turn_off">在此网站关闭广告拦截</string>
     <string name="reader_adblock_turn_on">在此网站开启广告拦截</string>
     <string name="reader_retranslate">重新翻译</string>
@@ -76,6 +84,9 @@
     </plurals>
     <string name="reader_start">开始</string>
     <string name="reader_stop">停止</string>
+    <string name="reader_hide_bars">隐藏栏</string>
+    <string name="reader_show_bars">显示栏</string>
+    <string name="reader_show_bars_error">显示栏(有错误)</string>
     <string name="reader_screen_translated">屏幕已翻译</string>
     <string name="reader_capture_failed">无法截取页面</string>
 
@@ -142,6 +153,10 @@
     <string name="settings_translation_model">翻译模型</string>
     <string name="settings_try">试试翻译</string>
     <string name="settings_theme">主题</string>
+    <string name="settings_mode">模式</string>
+    <string name="mode_light">浅色</string>
+    <string name="mode_dark">深色</string>
+    <string name="mode_system">跟随手机</string>
     <string name="settings_fonts">字体</string>
     <string name="settings_models">模型</string>
     <string name="settings_keys_note">密钥加密保存在此设备上，只会发送给你选择的服务提供商。</string>
@@ -810,4 +825,21 @@
     <string name="error_secure">无法与 %1$s 建立安全连接</string>
     <string name="error_model_not_found">%1$s 的此密钥无法使用该模型，请选择其他模型</string>
     <string name="action_try_model">试试 %1$s</string>
+    <string name="folder_new">+ 新建文件夹</string>
+    <string name="folder_name">文件夹名称</string>
+    <string name="folder_rename">重命名</string>
+    <string name="folder_delete">删除文件夹</string>
+    <string name="folder_delete_body">其中的网站将回到主列表。</string>
+    <plurals name="folder_count">
+        <item quantity="other">%d 个网站</item>
+    </plurals>
+    <string name="folder_none">无</string>
+    <string name="folder_remove_drop">移出文件夹</string>
+    <string name="fab_new_folder">新建文件夹</string>
+    <string name="fab_add_site">添加网站</string>
+    <string name="cd_fab_add">添加</string>
+    <string name="cd_fab_close">关闭菜单</string>
+    <string name="folder_empty">此文件夹为空。将网站拖到这里，或点按 +。</string>
+    <string name="folder_name_taken">已存在同名文件夹</string>
+    <string name="site_folder">文件夹</string>
 </resources>

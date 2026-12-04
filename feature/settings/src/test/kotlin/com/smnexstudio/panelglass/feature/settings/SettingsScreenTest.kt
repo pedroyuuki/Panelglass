@@ -20,7 +20,14 @@ import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTextReplacement
 import androidx.test.core.app.ApplicationProvider
 import com.smnexstudio.panelglass.core.data.repo.ImportTarget
+import androidx.compose.material3.Text
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
 import com.smnexstudio.panelglass.core.model.AppTheme
+import com.smnexstudio.panelglass.core.model.Settings
+import com.smnexstudio.panelglass.core.model.ThemeMode
+import com.smnexstudio.panelglass.core.ui.LocalPanelglassColors
+import com.smnexstudio.panelglass.core.ui.PanelglassTheme
 import com.smnexstudio.panelglass.core.model.Chapter
 import com.smnexstudio.panelglass.core.model.EngineId
 import com.smnexstudio.panelglass.core.model.CustomProvider
@@ -176,6 +183,36 @@ class SettingsScreenTest {
         compose.onNodeWithText(s(UiR.string.theme_tag_panel_pop)).tap()
         eventually { current().appTheme == AppTheme.PANEL_POP }
         compose.onAllNodesWithText(s(UiR.string.theme_tag_panel_pop)).onFirst().assertExists()
+    }
+
+    /** Mode sits above the theme cards: Light, Dark and Follow the phone, the last one chosen on a fresh install. */
+    @Test fun theAppearancePageOffersLightDarkAndFollowThePhone() {
+        screen()
+        open(UiR.string.set_page_appearance)
+        for (id in listOf(UiR.string.mode_light, UiR.string.mode_dark, UiR.string.mode_system)) compose.onNodeWithText(s(id)).assertExists()
+        assertEquals(ThemeMode.SYSTEM, current().themeMode)
+    }
+
+    @Test fun pickingDarkIsSavedAndSwitchesTheEffectivePalette() {
+        val vm = rig.vm()
+        compose.setContent {
+            // What MainActivity does: the saved mode, resolved against the phone (light here), picks the palette.
+            val saved by rig.settings.settings.collectAsState(initial = Settings())
+            PanelglassTheme(theme = saved.appTheme, dark = saved.themeMode.isDark(systemDark = false)) {
+                SettingsScreen(openKeyFor = null, vm = vm)
+                Text(if (LocalPanelglassColors.current.dark) "palette:dark" else "palette:light")
+            }
+        }
+        compose.onNodeWithText("palette:light").assertExists()
+        open(UiR.string.set_page_appearance)
+        compose.onNodeWithText(s(UiR.string.mode_dark)).tap()
+        eventually { current().themeMode == ThemeMode.DARK }
+        compose.waitForIdle()
+        compose.onNodeWithText("palette:dark").assertExists()
+        compose.onNodeWithText(s(UiR.string.mode_light)).tap()
+        eventually { current().themeMode == ThemeMode.LIGHT }
+        compose.waitForIdle()
+        compose.onNodeWithText("palette:light").assertExists()
     }
 
     @Test fun studioRunsCanWaitForTheCharger() {

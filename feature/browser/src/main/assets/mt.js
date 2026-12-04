@@ -5,6 +5,9 @@
 //                                        (k: the image's URL, so a patch can stay on its image when the layout moves):
 //                                        where comic pixels are, and which controls float above them (fixed/sticky
 //                                        ones, and drawn elements a reader lays on top of the art)
+//   app → JS : __mt.readingSpot()        {k, o, f}: the page image at the top of the viewport (k: its key, null when it has
+//                                        no stable one), o: CSS px from its top to the top of the viewport, f: scroll fraction 0..1
+//   app → JS : __mt.findAnchor(key)      {y}: that image's top in page CSS px, null when it is not there (yet) or has no height
 // Screen translation draws its patches natively over the WebView; nothing is written into the page.
 (function () {
   if (window.__mt) return;
@@ -18,6 +21,13 @@
   try {
     Object.defineProperty(window, 'open', { value: function () { return null; }, writable: false, configurable: false });
   } catch (e) { try { window.open = function () { return null; }; } catch (e2) {} }
+
+  // What a page image is, whatever the layout does around it: its URL (a canvas: its place among canvases).
+  // A data: URL can be megabytes, and the app caps the reply: a long one is kept as its ends and its length.
+  function keyOf(el, n) {
+    var k = el.tagName === 'IMG' ? (el.currentSrc || el.src || '') : 'canvas#' + n;
+    return k.length > 512 ? k.slice(0, 128) + '#' + k.length + '#' + k.slice(-256) : k;
+  }
 
   // Whether el holds the comic itself: a large image or canvas of its own (not one inside an ad iframe). A reader
   // that shows its pages in a full-screen fixed layer must never be hidden as an "overlay".
@@ -117,12 +127,6 @@
         if (key) o.k = key;
         return o;
       }
-      // What a page image is, whatever the layout does around it: its URL (a canvas: its place among canvases).
-      // A data: URL can be megabytes, and the app caps the reply: a long one is kept as its ends and its length.
-      function keyOf(el, n) {
-        var k = el.tagName === 'IMG' ? (el.currentSrc || el.src || '') : 'canvas#' + n;
-        return k.length > 512 ? k.slice(0, 128) + '#' + k.length + '#' + k.slice(-256) : k;
-      }
       // r: a layout-viewport rect (getBoundingClientRect).
       function visible(r) {
         return r.width > 0 && r.height > 0 && r.right > ox && r.bottom > oy && r.left < ox + vw && r.top < oy + vh;
@@ -190,6 +194,45 @@
         }
       } catch (e) {}
       return stringify({ images: images, overlays: overlays, pending: pending });
+    },
+    // Where the reader is: the first page image (>= 96x96) that crosses the top of the viewport, else the first one
+    // on screen. Read-only. k is null for a canvas or a blob:/data: image (no key that survives a reload).
+    readingSpot: function () {
+      var k = null, o = 0, f = 0;
+      try {
+        var vh = window.innerHeight, found = null, first = null;
+        var media = document.querySelectorAll('img,canvas');
+        for (var i = 0; i < media.length && !found; i++) {
+          var r = media[i].getBoundingClientRect();
+          if (r.width < 96 || r.height < 96 || r.bottom <= 0 || r.top >= vh) continue;
+          if (r.top <= 0) found = media[i]; else if (!first) first = media[i];
+        }
+        var el = found || first;
+        if (el) {
+          o = Math.round(-el.getBoundingClientRect().top);
+          if (el.tagName === 'IMG') {
+            var key = keyOf(el, 0);
+            if (key && !/^(blob:|data:)/.test(key)) k = key;
+          }
+        }
+        var d = document.documentElement, b = document.body;
+        var range = Math.max(d.scrollHeight, b ? b.scrollHeight : 0) - vh;
+        if (range > 0) f = Math.min(1, Math.max(0, (window.pageYOffset || d.scrollTop || 0) / range));
+      } catch (e) {}
+      return stringify({ k: k, o: o, f: f });
+    },
+    // The top of the image with this key in page CSS px; null when it is not in the page yet or has no height.
+    findAnchor: function (key) {
+      var y = null;
+      try {
+        var imgs = document.getElementsByTagName('img');
+        for (var i = 0; i < imgs.length; i++) {
+          if (keyOf(imgs[i], 0) !== key) continue;
+          var r = imgs[i].getBoundingClientRect();
+          if (r.height > 0) { y = Math.round(r.top + (window.pageYOffset || document.documentElement.scrollTop || 0)); break; }
+        }
+      } catch (e) {}
+      return stringify({ y: y });
     }
   }) });
 })();

@@ -82,7 +82,7 @@ fun NavRail(tabs: List<NavTab>, selected: String?, onSelect: (String) -> Unit, m
                         Modifier.size(width = 56.dp, height = 32.dp).clip(RoundedCornerShape(16.dp)).background(if (on) Tokens.Yellow else Tokens.Card),
                         contentAlignment = Alignment.Center,
                     ) {
-                        Icon(t.icon, contentDescription = null, tint = if (on) Tokens.Ink else Tokens.InkFaint, modifier = Modifier.size(20.dp))
+                        Icon(t.icon, contentDescription = null, tint = if (on) Tokens.OnYellow else Tokens.InkFaint, modifier = Modifier.size(20.dp))
                     }
                     Spacer(Modifier.height(4.dp))
                     Text(

@@ -19,10 +19,12 @@
     <string name="cd_dismiss">Tutup</string>
     <string name="cd_remove">Hapus</string>
     <string name="cd_logo">Logo Panelglass</string>
-    <string name="cd_pin">Sematkan</string>
-    <string name="cd_unpin">Lepas sematan</string>
+    <string name="cd_favorite">Tambahkan ke favorit</string>
+    <string name="cd_unfavorite">Hapus dari favorit</string>
+    <string name="cd_site_settings">Setelan</string>
 
     <string name="nav_sites">Situs</string>
+    <string name="nav_favorites">Favorit</string>
     <string name="nav_history">Riwayat</string>
     <string name="nav_settings">Setelan</string>
 
@@ -45,7 +47,6 @@
 
     <string name="library_subtitle">Daftar bacaan Anda</string>
     <string name="library_search">Cari situs atau masukkan URL</string>
-    <string name="library_pinned">Disematkan</string>
     <string name="library_all_sites">Semua situs</string>
     <string name="library_add_site_row">+ Tambah situs</string>
     <string name="library_empty">Belum ada situs. Tambahkan situs komik yang Anda baca; Panelglass tidak pernah menyertakan daftar bawaan.</string>
@@ -53,16 +54,23 @@
     <string name="site_url">URL</string>
     <string name="site_name">Nama</string>
     <string name="site_name_optional">Nama (opsional)</string>
-    <string name="site_read_in">Baca dalam</string>
-    <string name="site_read">Baca</string>
-    <string name="site_pin_to_top">Sematkan di atas</string>
+    <string name="site_favorite">Favorit</string>
+    <string name="site_engine">Mesin</string>
+    <string name="site_model">Model</string>
+    <string name="site_default_value">Default (%1$s)</string>
+    <string name="site_engine_needs_key">Atur kunci di Setelan</string>
+    <string name="site_settings">Setelan situs</string>
+    <string name="site_restart">Mulai dari awal</string>
+    <string name="site_last_read">%1$s · %2$s</string>
 
     <string name="history_title">Riwayat</string>
     <string name="history_empty">Halaman yang Anda baca akan muncul di sini.</string>
+    <string name="favorites_empty">Ketuk ⭐ pada sebuah situs agar muncul di sini.</string>
 
     <string name="reader_adblock_on">Pemblokir iklan aktif</string>
     <string name="reader_adblock_off">Pemblokir iklan nonaktif</string>
     <string name="reader_reload">Muat ulang</string>
+    <string name="reader_resumed">Melanjutkan dari terakhir kamu membaca</string>
     <string name="reader_adblock_turn_off">Nonaktifkan pemblokir iklan di sini</string>
     <string name="reader_adblock_turn_on">Aktifkan pemblokir iklan di sini</string>
     <string name="reader_retranslate">Terjemahkan ulang</string>
@@ -76,6 +84,9 @@
     </plurals>
     <string name="reader_start">Mulai</string>
     <string name="reader_stop">Berhenti</string>
+    <string name="reader_hide_bars">Sembunyikan bilah</string>
+    <string name="reader_show_bars">Tampilkan bilah</string>
+    <string name="reader_show_bars_error">Tampilkan bilah (ada kesalahan)</string>
     <string name="reader_screen_translated">Layar diterjemahkan</string>
     <string name="reader_capture_failed">Tidak dapat mengambil gambar halaman</string>
 
@@ -142,6 +153,10 @@
     <string name="settings_translation_model">Model terjemahan</string>
     <string name="settings_try">Coba terjemahan</string>
     <string name="settings_theme">Tema</string>
+    <string name="settings_mode">Mode</string>
+    <string name="mode_light">Terang</string>
+    <string name="mode_dark">Gelap</string>
+    <string name="mode_system">Ikuti ponsel</string>
     <string name="settings_fonts">Font</string>
     <string name="settings_models">Model</string>
     <string name="settings_keys_note">Kunci dienkripsi di perangkat ini dan hanya dikirim ke penyedia yang Anda pilih.</string>
@@ -810,4 +825,21 @@
     <string name="error_secure">Tidak dapat membuat koneksi aman ke %1$s</string>
     <string name="error_model_not_found">%1$s tidak menyediakan model ini untuk kunci Anda; pilih model lain</string>
     <string name="action_try_model">Coba %1$s</string>
+    <string name="folder_new">+ Folder baru</string>
+    <string name="folder_name">Nama folder</string>
+    <string name="folder_rename">Ganti nama</string>
+    <string name="folder_delete">Hapus folder</string>
+    <string name="folder_delete_body">Situs akan kembali ke daftar utama.</string>
+    <plurals name="folder_count">
+        <item quantity="other">%d situs</item>
+    </plurals>
+    <string name="folder_none">Tidak ada</string>
+    <string name="folder_remove_drop">Keluarkan dari folder</string>
+    <string name="fab_new_folder">Folder baru</string>
+    <string name="fab_add_site">Tambah situs</string>
+    <string name="cd_fab_add">Tambah</string>
+    <string name="cd_fab_close">Tutup menu</string>
+    <string name="folder_empty">Folder ini kosong. Seret situs ke sini atau ketuk +.</string>
+    <string name="folder_name_taken">Folder dengan nama itu sudah ada</string>
+    <string name="site_folder">Folder</string>
 </resources>

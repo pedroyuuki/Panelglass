@@ -67,9 +67,9 @@ class CustomOpenAiEngine @Inject constructor(
         support.warm(warmUrl)
     }
 
-    override suspend fun complete(apiKey: String, system: String, turns: List<Turn>, maxOutputTokens: Int): String {
+    override suspend fun complete(apiKey: String, system: String, turns: List<Turn>, maxOutputTokens: Int, modelOverride: String?): String {
         val s = settings.current()
-        val model = s.modelFor(id)
+        val model = modelOverride?.takeIf { it.isNotBlank() } ?: s.modelFor(id)
         if (model.isBlank()) throw EngineException(EngineFailure.Unavailable(id, "No model configured"))
         val base = baseUrl(s) ?: throw EngineException(EngineFailure.Unavailable(id, "No server address configured"))
         lastBase = base

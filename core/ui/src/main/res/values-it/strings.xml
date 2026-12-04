@@ -19,10 +19,12 @@
     <string name="cd_dismiss">Chiudi</string>
     <string name="cd_remove">Rimuovi</string>
     <string name="cd_logo">Logo di Panelglass</string>
-    <string name="cd_pin">Fissa</string>
-    <string name="cd_unpin">Sblocca</string>
+    <string name="cd_favorite">Aggiungi ai preferiti</string>
+    <string name="cd_unfavorite">Rimuovi dai preferiti</string>
+    <string name="cd_site_settings">Impostazioni</string>
 
     <string name="nav_sites">Siti</string>
+    <string name="nav_favorites">Preferiti</string>
     <string name="nav_history">Cronologia</string>
     <string name="nav_settings">Impostazioni</string>
 
@@ -45,7 +47,6 @@
 
     <string name="library_subtitle">La tua lista di lettura</string>
     <string name="library_search">Cerca siti o inserisci un URL</string>
-    <string name="library_pinned">Fissati</string>
     <string name="library_all_sites">Tutti i siti</string>
     <string name="library_add_site_row">+ Aggiungi sito</string>
     <string name="library_empty">Ancora nessun sito. Aggiungi i siti di fumetti che leggi; Panelglass non include mai un elenco predefinito.</string>
@@ -53,16 +54,23 @@
     <string name="site_url">URL</string>
     <string name="site_name">Nome</string>
     <string name="site_name_optional">Nome (facoltativo)</string>
-    <string name="site_read_in">Leggi in</string>
-    <string name="site_read">Leggi</string>
-    <string name="site_pin_to_top">Fissa in alto</string>
+    <string name="site_favorite">Preferito</string>
+    <string name="site_engine">Motore</string>
+    <string name="site_model">Modello</string>
+    <string name="site_default_value">Predefinito (%1$s)</string>
+    <string name="site_engine_needs_key">Imposta la chiave in Impostazioni</string>
+    <string name="site_settings">Impostazioni del sito</string>
+    <string name="site_restart">Ricomincia dall\'inizio</string>
+    <string name="site_last_read">%1$s · %2$s</string>
 
     <string name="history_title">Cronologia</string>
     <string name="history_empty">Le pagine che leggi appariranno qui.</string>
+    <string name="favorites_empty">Tocca la ⭐ di un sito per vederlo qui.</string>
 
     <string name="reader_adblock_on">Blocco pubblicità attivo</string>
     <string name="reader_adblock_off">Blocco pubblicità disattivato</string>
     <string name="reader_reload">Ricarica</string>
+    <string name="reader_resumed">Riprendi da dove eri rimasto</string>
     <string name="reader_adblock_turn_off">Disattiva il blocco pubblicità qui</string>
     <string name="reader_adblock_turn_on">Attiva il blocco pubblicità qui</string>
     <string name="reader_retranslate">Traduci di nuovo</string>
@@ -78,6 +86,9 @@
     </plurals>
     <string name="reader_start">Avvia</string>
     <string name="reader_stop">Ferma</string>
+    <string name="reader_hide_bars">Nascondi le barre</string>
+    <string name="reader_show_bars">Mostra le barre</string>
+    <string name="reader_show_bars_error">Mostra le barre (c\'è un errore)</string>
     <string name="reader_screen_translated">Schermo tradotto</string>
     <string name="reader_capture_failed">Impossibile acquisire la pagina</string>
 
@@ -146,6 +157,10 @@
     <string name="settings_translation_model">Modello di traduzione</string>
     <string name="settings_try">Prova una traduzione</string>
     <string name="settings_theme">Tema</string>
+    <string name="settings_mode">Modalità</string>
+    <string name="mode_light">Chiaro</string>
+    <string name="mode_dark">Scuro</string>
+    <string name="mode_system">Segui il telefono</string>
     <string name="settings_fonts">Caratteri</string>
     <string name="settings_models">Modelli</string>
     <string name="settings_keys_note">Le chiavi sono crittografate su questo dispositivo e vengono inviate solo al fornitore che hai scelto.</string>
@@ -826,4 +841,23 @@
     <string name="error_secure">Impossibile stabilire una connessione sicura con %1$s</string>
     <string name="error_model_not_found">%1$s non offre questo modello per la tua chiave; scegline un altro</string>
     <string name="action_try_model">Prova %1$s</string>
+    <string name="folder_new">+ Nuova cartella</string>
+    <string name="folder_name">Nome della cartella</string>
+    <string name="folder_rename">Rinomina</string>
+    <string name="folder_delete">Elimina cartella</string>
+    <string name="folder_delete_body">I siti tornano nell\'elenco principale.</string>
+    <plurals name="folder_count">
+        <item quantity="one">%d sito</item>
+        <item quantity="many">%d siti</item>
+        <item quantity="other">%d siti</item>
+    </plurals>
+    <string name="folder_none">Nessuna</string>
+    <string name="folder_remove_drop">Togli dalla cartella</string>
+    <string name="fab_new_folder">Nuova cartella</string>
+    <string name="fab_add_site">Aggiungi sito</string>
+    <string name="cd_fab_add">Aggiungi</string>
+    <string name="cd_fab_close">Chiudi menu</string>
+    <string name="folder_empty">Questa cartella è vuota. Trascina qui i siti o tocca +.</string>
+    <string name="folder_name_taken">Esiste già una cartella con questo nome</string>
+    <string name="site_folder">Cartella</string>
 </resources>

@@ -80,7 +80,7 @@ Every requirement maps directly to automated unit test evidence ([TESTING.md](TE
 |---|---|---|
 | **FR-22** | Manage on-device models (manga-ocr, LaMa, LLMs) and clear cached storage per manga. | `SystemDownloadsQueueTest`, `SettingsScreenTest` |
 | **FR-23** | Daily GitHub release checks; downloads, verifies SHA-256, and hands APK to package installer. | `AppUpdatesTest`, `ReleaseInfoTest`, `UpdateDialogTest`; Phone verification |
-| **FR-24** | Localized in 16 UI languages with RTL layout support and 4 theme variants. | `AppLocaleTest`, `SettingsScreenTest` |
+| **FR-24** | Localized in 16 UI languages with RTL layout support and 4 theme variants, each in a light and a dark version (Light / Dark / Follow the phone). | `AppLocaleTest`, `SettingsScreenTest`, `PanelglassColorsTest` |
 | **FR-25** | Settings › Backup & restore saves sites, glossaries, series notes and translation notes to a JSON file and merges them back; API keys and other settings are never included. | `AppBackupTest`, `SettingsBackupTest` |
 
 ---
@@ -171,6 +171,24 @@ flowchart TD
 
 ---
 
+### Theming: four themes, light and dark
+
+`AppTheme` (Default, Panel Pop, Soft Bloom, Paper & Ink) and `ThemeMode` (Light, Dark, Follow the phone; default
+Follow) are independent settings in `SettingsRepository`, so there are eight looks. `colorsFor(theme, dark)` returns
+one of eight `PanelglassColors` palettes; `PanelglassTheme(theme, dark)` provides it (`LocalPanelglassColors`,
+`LocalDarkTheme`) and a Material `colorScheme` built from it (`darkColorScheme` in dark), so dialogs, sheets, text
+fields, switches and menus follow. `MainActivity` resolves Follow with `isSystemInDarkTheme()` (live) and flips the
+status and navigation bar icons with `enableEdgeToEdge`. Screens never branch on the mode: they read **roles** from
+`Tokens`.
+
+Some roles exist because `Ink` and `Bg` swap places in dark and a colour used as a surface must not: `chrome` /
+`chromeRaised` / `onChrome` (the reader's top and bottom bars, dark in both modes), `onYellow` (text and icons on the
+accent, dark on the bright accents and light on Paper & Ink's indigo), `outline` / `badge` (Panel Pop's bold outlines
+and banner, near-black in light and light ink in dark), `onTile` (letters on a pale tile) and `glow` (Soft Bloom's
+glow, which replaces a shadow that does not show on a dark page). Text on an `Ink` fill uses `Card`, never a fixed
+white. The Appearance page previews each theme card in the mode in force. Backups do not carry the theme or the mode.
+Pages and patches over manga are not themed.
+
 ## Runtime Component Interactions
 
 ```mermaid
@@ -223,6 +241,9 @@ flowchart LR
 | **Qwen 2.5 1.5B** | `QWEN15_LOCAL` | On-Device (LiteRT-LM) | **No:** Text-only |
 | **Gemma 4 E2B** | `GEMMA4_LOCAL` | On-Device (LiteRT-LM, 8 GB+ RAM) | **No:** Text-only |
 
+### Per-Site Engine & Model
+A site card can carry its own engine and model. The value flows `Site.model` → `TranslateConfig.model` → `TranslateRequest.model` → the engines, which use it instead of the global model when it is not empty; `SettingsResolve` picks the site's value over the global one. `PatchCache` appends `|m:<model>` to the key when a model is set, so two models never share patches. Models are never downloaded or chosen silently: an engine still fails with a typed `EngineFailure` rather than falling back.
+
 ### Custom AI Endpoint Guardrails
 - **HTTPS Enforcement:** Only secure HTTPS addresses are accepted.
 - **Address Sanitization:** Pasted `.../chat/completions` paths are stripped to the base hostname; requests are formatted strictly as `<base>/chat/completions`.
@@ -238,7 +259,8 @@ flowchart LR
 
 | Data Entity | Storage Mechanism | Schema / Retention Notes |
 |---|---|---|
-| **Sites & History** | Room (`PanelglassDb`, v5) | Last 15 history entries; automatic migration rules |
+| **Sites & History** | Room (`PanelglassDb`, v6) | Last 15 history entries; `sites` also holds the favorite flag, folder id, per-site model and reading progress (chapter address and title, image key, offset, scroll fraction); `MIGRATION_5_6` adds those columns, keeps every site and turns a pinned site into a favorite |
+| **Folders** | Room (`FolderDao`, table `folders`, v6) | One level of site folders (name and sort order); a site points to its folder by id. At the root, folders and sites outside any folder share one `sortOrder` sequence (a tie lists the folder first); the Sites list is free-order: `SiteRepository.reorder` rewrites `sortOrder = index` for the visible list in one transaction with partial updates, a new site or folder goes after the highest `sortOrder` of both tables, and a site moved into a folder (or out to the root) goes last there. The root list is built by the pure `rootItems`; the drop decision (into a folder's middle band vs insert at an index) is the pure `dropDecision` in `feature/library`. No migration was needed |
 | **Glossary & Pronouns** | Room (`GlossaryDao`) | Scoped by series; max 60 chars per term |
 | **Series Context Notes** | Room (`SeriesNotesDao`) | Scoped by series; max 500 chars |
 | **App Settings** | Jetpack DataStore | Keyed preferences, update flags, export choices |
@@ -246,8 +268,11 @@ flowchart LR
 | **Patch Bitmaps** | `PatchCache` (Disk LRU) | Keyed by image hash, engine, font, and notes digest |
 | **Model Weights** | App-specific external storage | Pinned commit downloads verified via SHA-256 |
 
+### Reading Position & the Bridge
+The reader remembers where each library site was being read through two read-only calls on the injected `__mt` helper: `__mt.readingSpot()` returns the image at the top of the viewport (its key, the offset into it and the scroll fraction) and `__mt.findAnchor(key)` returns that image's top in page CSS pixels, or null while it is not there yet. Both only read the DOM and layout; they change nothing on the page and download no image, so the principle that comic images are never fetched still holds. The page still gets no JavaScript interface (NFR-6).
+
 ### Backup & Restore Architecture (`AppBackup.kt`)
-Panelglass includes zero automated cloud syncing. Instead, users can export and restore their data manually:
+Panelglass includes zero automated cloud syncing. A backup also carries folders, each site's model and its reading progress. Instead, users can export and restore their data manually:
 - **Export:** Saves saved sites, series glossaries, pronouns, and translation notes to a user-selected JSON file via `CreateDocument` (no storage permissions required).
 - **Validation:** On import (`OpenDocument`), files are strictly verified for schema format, version compatibility, and size limits before parsing.
 - **Safe Transactional Merge:** Restoring runs in a single Room transaction: a site with the same address, or a glossary term or series note with the same series and source, is updated; everything else is added; nothing is deleted. Addresses go through `WebUrl.https` and every text is capped as on save. API keys and other settings are never part of a backup.
@@ -288,7 +313,7 @@ Every pipeline stage is monitored by a **50-second watchdog timer** in the reade
 
 | Test Suite | Execution Command | Scope |
 |---|---|---|
-| **JVM Unit Tests** | `./gradlew testDebugUnitTest :core:model:test` | All 879 JVM unit tests across all modules (MockWebServer, Robolectric). |
+| **JVM Unit Tests** | `./gradlew testDebugUnitTest :core:model:test` | All 1032 JVM unit tests across all modules (MockWebServer, Robolectric). |
 | **Coverage Report** | `./gradlew jacocoUnitTestReport` | Line and branch coverage via JaCoCo. |
 | **Secure KeyStore Test** | `./gradlew :core:data:connectedDebugAndroidTest` | Real Android Keystore AES-GCM round-trip on hardware. |
 | **Pipeline Device Test**| `./gradlew :core:pipeline:connectedDebugAndroidTest` | End-to-end screen capture, detection, and rendering on device. |

@@ -49,6 +49,9 @@ sequenceDiagram
     User->>VM: Press Stop
 ```
 
+### Reading Position Restore & Progress Saves
+A site opened from the library with a saved spot is restored once, after the first page finish: the reader waits for the saved image key (`__mt.findAnchor`) and scrolls to it plus the saved offset, or to the same fraction of the page when the key is unknown. The wait has a 10 s deadline, a touch on the page cancels it, and a 20 s safety limit applies to the page itself; a redirect to another page stops it. Translate-on-open is held until the restore ends, so the top of the page is not translated for nothing, and nothing is saved while it runs (that would overwrite the saved spot with the top of the page). A short "Continuing where you left off" note tells the user it happened. Afterwards the spot (`__mt.readingSpot()`) is saved when scrolling settles (450 ms), and once more when the reader is left or goes to the background; a repeated page finish for the same page never resets it.
+
 ### Session Triggers
 A new viewport capture is triggered by:
 1. **Settled Scroll:** 450 ms of touch inactivity after moving at least 20% of a screen.
@@ -57,7 +60,11 @@ A new viewport capture is triggered by:
 4. **Orientation Change or Window Resize:** Rotation clears active patches and triggers re-capture 1.2 s later once layout reflow completes.
 5. **Page Turns (Paged Readers):** In tap-to-turn readers, thumbnail luminance deltas detect page changes and trigger retranslation.
 6. **Automatic Language Switching:** When DOM inspection detects a change in comic language, the session switches sources and clears patches.
-7. **Glossary Updates:** Closing the *Glossary & pronouns* sheet after an edit flushes patches and translates the viewport with the new context.
+7. **Clean Reading Toggle:** While a session runs, showing or hiding the bars (see below) changes the WebView's height, so it takes the same path as a rotation: patches are cleared and the viewport is captured again 1.2 s later. Idle stays idle.
+8. **Glossary Updates:** Closing the *Glossary & pronouns* sheet after an edit flushes patches and translates the viewport with the new context.
+
+### Clean Reading Mode
+The eye button in the page's bottom-left corner (semi-transparent, above the bottom bar in normal mode) hides the top bar, the translate bar, the blocked-requests strip, the bottom bar and the Android system bars (immersive; a swipe from the edge shows them briefly). Translation keeps running: patches stay on the page and new captures continue as the user scrolls. The bars fade out rather than slide, so the WebView is resized once per toggle instead of on every animation frame; because that resize can move a centred page under patches already drawn, a running session drops its patches and captures again once the size settles (trigger 7). The first Back leaves clean mode; the system bars come back when the reader is left or the app returns from the background. The mode survives rotation and starts normal each time the reader opens.
 
 ---
 

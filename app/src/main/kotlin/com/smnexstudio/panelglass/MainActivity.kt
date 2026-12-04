@@ -17,6 +17,7 @@ import com.smnexstudio.panelglass.core.ocr.MangaOcrStore
 import com.smnexstudio.panelglass.core.ocr.LamaStore
 import com.smnexstudio.panelglass.core.engine.mt.LanguagePackStore
 import com.smnexstudio.panelglass.core.data.download.DownloadNetwork
+import androidx.activity.SystemBarStyle
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
@@ -27,9 +28,11 @@ import androidx.compose.material.icons.automirrored.filled.ViewList
 import androidx.compose.material.icons.filled.AutoStories
 import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material.icons.filled.Star
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
@@ -54,6 +57,7 @@ import com.smnexstudio.panelglass.core.ui.NavTab
 import com.smnexstudio.panelglass.core.ui.PillNavBar
 import com.smnexstudio.panelglass.feature.browser.ReaderScreen
 import com.smnexstudio.panelglass.feature.browser.ReaderWarmup
+import com.smnexstudio.panelglass.feature.library.FavoritesScreen
 import com.smnexstudio.panelglass.feature.library.HistoryScreen
 import com.smnexstudio.panelglass.feature.library.LibraryScreen
 import com.smnexstudio.panelglass.feature.settings.SettingsScreen
@@ -75,6 +79,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import com.smnexstudio.panelglass.core.ui.PanelglassTheme
+import com.smnexstudio.panelglass.core.ui.isDarkFor
 import dagger.hilt.android.AndroidEntryPoint
 
 import androidx.compose.runtime.collectAsState
@@ -161,9 +166,25 @@ class MainActivity : ComponentActivity() {
         askNotifications.launch(Manifest.permission.POST_NOTIFICATIONS)
     }
 
+    /** The stored settings, read once at start; null until then. The first frame waits for it (see onCreate). */
+    private var firstSettings by mutableStateOf<Settings?>(null)
+
     override fun onCreate(savedInstanceState: Bundle?) {
-        enableEdgeToEdge()
         super.onCreate(savedInstanceState)
+        // A store that fails or hangs must never keep the app behind the splash: defaults after 1.5 s or on an error.
+        lifecycleScope.launch {
+            firstSettings = runCatching { kotlinx.coroutines.withTimeoutOrNull(1_500) { settingsRepo.current() } }.getOrNull() ?: Settings()
+        }
+        // Hold the first frame (the splash stays up) until the stored theme and mode are known, so it is never drawn
+        // in the wrong palette or with the wrong bar icons. DataStore answers in a few milliseconds.
+        val content = findViewById<android.view.View>(android.R.id.content)
+        content.viewTreeObserver.addOnPreDrawListener(object : android.view.ViewTreeObserver.OnPreDrawListener {
+            override fun onPreDraw(): Boolean {
+                if (firstSettings == null) return false
+                content.viewTreeObserver.removeOnPreDrawListener(this)
+                return true
+            }
+        })
         startUrl = intent?.getStringExtra("url") ?: intent?.dataString
         startEngine = scriptedExtra(intent) { it.getStringExtra("engine") }
         startExtras = scriptedExtra(intent) { LaunchExtras.of(it) }
@@ -177,8 +198,12 @@ class MainActivity : ComponentActivity() {
         askingNotifications = savedInstanceState?.getBoolean(ASKING_NOTIFICATIONS) == true
         if (startEngine == null && startExtras?.any != true) lifecycleScope.launch { askNotificationsOnce() }
         setContent {
-            val settings by settingsRepo.settings.collectAsState(initial = Settings())
-            PanelglassTheme(theme = settings.appTheme) {
+            val initial = firstSettings ?: return@setContent
+            val settings by settingsRepo.settings.collectAsState(initial = initial)
+            // "Follow the phone" reads the system setting live: a switch in the quick settings repaints at once.
+            val dark = isDarkFor(settings.themeMode)
+            SystemBarIcons(dark)
+            PanelglassTheme(theme = settings.appTheme, dark = dark) {
                 PanelglassMain(startUrl, startEngine, startExtras, startChapter)
                 // A newer release from GitHub, over whatever screen is open (AppUpdates; once a day, never in debug).
                 val update by updates.state.collectAsState()
@@ -191,6 +216,21 @@ class MainActivity : ComponentActivity() {
         // The reader's graph, bridge script and a spare WebView (with Chromium's first start) are prepared once the
         // first frame is up, so the site tap does not pay for them inside its transition.
         window.decorView.post { readerWarmup.schedule(this); updates.checkOnStart() }
+    }
+
+    /**
+     * Status and navigation bar icons for the palette in force: light icons on the dark pages, dark ones on the light
+     * pages (the bars themselves are transparent, edge to edge). The system decides by the phone's own setting, which
+     * is not the app's when the user picked Light or Dark.
+     */
+    @Composable
+    private fun SystemBarIcons(dark: Boolean) {
+        DisposableEffect(dark) {
+            val style = if (dark) SystemBarStyle.dark(android.graphics.Color.TRANSPARENT)
+            else SystemBarStyle.light(android.graphics.Color.TRANSPARENT, android.graphics.Color.TRANSPARENT)
+            enableEdgeToEdge(statusBarStyle = style, navigationBarStyle = style)
+            onDispose {}
+        }
     }
 
     override fun onDestroy() {
@@ -226,6 +266,7 @@ private const val ASKING_NOTIFICATIONS = "askingNotifications"
 
 private object Routes {
     const val SITES = "sites"
+    const val FAVORITES = "favorites"
     const val HISTORY = "history"
     const val STUDIO = "studio"
     const val STUDIO_MANGA = "studio/manga/{id}"
@@ -291,6 +332,7 @@ private fun PanelglassMain(startUrl: String? = null, startEngine: String? = null
     val wide = widthClass().wide
     val tabs = listOf(
         NavTab(Routes.SITES, stringResource(UiR.string.nav_sites), Icons.AutoMirrored.Filled.ViewList),
+        NavTab(Routes.FAVORITES, stringResource(UiR.string.nav_favorites), Icons.Filled.Star),
         NavTab(Routes.HISTORY, stringResource(UiR.string.nav_history), Icons.Filled.History),
         NavTab(Routes.STUDIO, stringResource(UiR.string.nav_studio), Icons.Filled.AutoStories),
         NavTab("settings", stringResource(UiR.string.nav_settings), Icons.Filled.Settings),
@@ -340,8 +382,13 @@ private fun PanelglassMain(startUrl: String? = null, startEngine: String? = null
                     Column(tabPadding) {
                         LibraryScreen(
                             onOpen = { nav.navigate(Routes.reader(it)) },
-                            onOpenSite = { site -> nav.navigate(Routes.reader(site.url, siteId = site.id)) },
+                            onOpenSite = { site -> nav.navigate(Routes.reader(site.lastUrl ?: site.url, siteId = site.id)) },
                         )
+                    }
+                }
+                composable(Routes.FAVORITES) {
+                    Column(tabPadding) {
+                        FavoritesScreen(onOpenSite = { site -> nav.navigate(Routes.reader(site.lastUrl ?: site.url, siteId = site.id)) })
                     }
                 }
                 composable(Routes.HISTORY) { Column(tabPadding) { HistoryScreen(onOpen = { nav.navigate(Routes.reader(it)) }) } }

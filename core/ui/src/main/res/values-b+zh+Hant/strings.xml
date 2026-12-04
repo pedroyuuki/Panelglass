@@ -19,10 +19,12 @@
     <string name="cd_dismiss">關閉</string>
     <string name="cd_remove">移除</string>
     <string name="cd_logo">Panelglass 標誌</string>
-    <string name="cd_pin">釘選</string>
-    <string name="cd_unpin">取消釘選</string>
+    <string name="cd_favorite">加入收藏</string>
+    <string name="cd_unfavorite">取消收藏</string>
+    <string name="cd_site_settings">設定</string>
 
     <string name="nav_sites">網站</string>
+    <string name="nav_favorites">收藏</string>
     <string name="nav_history">記錄</string>
     <string name="nav_settings">設定</string>
 
@@ -45,7 +47,6 @@
 
     <string name="library_subtitle">你的閱讀清單</string>
     <string name="library_search">搜尋網站或輸入網址</string>
-    <string name="library_pinned">已釘選</string>
     <string name="library_all_sites">所有網站</string>
     <string name="library_add_site_row">+ 新增網站</string>
     <string name="library_empty">還沒有網站。新增你常看的漫畫網站；Panelglass 不附帶任何預設網站清單。</string>
@@ -53,16 +54,23 @@
     <string name="site_url">網址</string>
     <string name="site_name">名稱</string>
     <string name="site_name_optional">名稱（選填）</string>
-    <string name="site_read_in">閱讀語言</string>
-    <string name="site_read">閱讀</string>
-    <string name="site_pin_to_top">釘選到頂端</string>
+    <string name="site_favorite">收藏</string>
+    <string name="site_engine">引擎</string>
+    <string name="site_model">模型</string>
+    <string name="site_default_value">預設（%1$s）</string>
+    <string name="site_engine_needs_key">請在設定中配置金鑰</string>
+    <string name="site_settings">網站設定</string>
+    <string name="site_restart">從頭開始</string>
+    <string name="site_last_read">%1$s · %2$s</string>
 
     <string name="history_title">記錄</string>
     <string name="history_empty">你讀過的頁面會顯示在這裡。</string>
+    <string name="favorites_empty">點按網站上的 ⭐，它就會顯示在這裡。</string>
 
     <string name="reader_adblock_on">廣告封鎖已開啟</string>
     <string name="reader_adblock_off">廣告封鎖已關閉</string>
     <string name="reader_reload">重新載入</string>
+    <string name="reader_resumed">從上次讀到的地方繼續</string>
     <string name="reader_adblock_turn_off">在此網站關閉廣告封鎖</string>
     <string name="reader_adblock_turn_on">在此網站開啟廣告封鎖</string>
     <string name="reader_retranslate">重新翻譯</string>
@@ -76,6 +84,9 @@
     </plurals>
     <string name="reader_start">開始</string>
     <string name="reader_stop">停止</string>
+    <string name="reader_hide_bars">隱藏列</string>
+    <string name="reader_show_bars">顯示列</string>
+    <string name="reader_show_bars_error">顯示列(有錯誤)</string>
     <string name="reader_screen_translated">畫面已翻譯</string>
     <string name="reader_capture_failed">無法擷取頁面</string>
 
@@ -142,6 +153,10 @@
     <string name="settings_translation_model">翻譯模型</string>
     <string name="settings_try">試試翻譯</string>
     <string name="settings_theme">主題</string>
+    <string name="settings_mode">模式</string>
+    <string name="mode_light">淺色</string>
+    <string name="mode_dark">深色</string>
+    <string name="mode_system">跟隨手機</string>
     <string name="settings_fonts">字型</string>
     <string name="settings_models">模型</string>
     <string name="settings_keys_note">金鑰加密儲存在此裝置上，只會傳送給你選擇的服務供應商。</string>
@@ -810,4 +825,21 @@
     <string name="error_secure">無法與 %1$s 建立安全連線</string>
     <string name="error_model_not_found">%1$s 的此金鑰無法使用該模型，請選擇其他模型</string>
     <string name="action_try_model">試試 %1$s</string>
+    <string name="folder_new">+ 新增資料夾</string>
+    <string name="folder_name">資料夾名稱</string>
+    <string name="folder_rename">重新命名</string>
+    <string name="folder_delete">刪除資料夾</string>
+    <string name="folder_delete_body">其中的網站將回到主清單。</string>
+    <plurals name="folder_count">
+        <item quantity="other">%d 個網站</item>
+    </plurals>
+    <string name="folder_none">無</string>
+    <string name="folder_remove_drop">移出資料夾</string>
+    <string name="fab_new_folder">新增資料夾</string>
+    <string name="fab_add_site">新增網站</string>
+    <string name="cd_fab_add">新增</string>
+    <string name="cd_fab_close">關閉選單</string>
+    <string name="folder_empty">此資料夾是空的。將網站拖曳到這裡，或點一下 +。</string>
+    <string name="folder_name_taken">已有同名資料夾</string>
+    <string name="site_folder">資料夾</string>
 </resources>

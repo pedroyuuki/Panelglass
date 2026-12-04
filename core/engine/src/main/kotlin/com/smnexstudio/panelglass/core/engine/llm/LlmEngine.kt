@@ -36,7 +36,7 @@ abstract class LlmEngine(
     protected abstract val warmUrl: String
 
     /** One call. [maxOutputTokens] caps the reply ([LlmContract.outputBudget]): the provider bills what it writes. */
-    protected abstract suspend fun complete(apiKey: String, system: String, turns: List<Turn>, maxOutputTokens: Int): String
+    protected abstract suspend fun complete(apiKey: String, system: String, turns: List<Turn>, maxOutputTokens: Int, modelOverride: String?): String
 
     /**
      * Whether the retry must stand on its own.
@@ -57,7 +57,7 @@ abstract class LlmEngine(
         val payload = LlmContract.userPayload(req.items, req.readImages.keys)
         val turns = mutableListOf(Turn("user", payload, montage, crops))
         val budget = LlmContract.outputBudget(req.items.size)
-        val first = complete(key, system, turns, budget)
+        val first = complete(key, system, turns, budget, req.model)
         return try {
             LlmContract.parse(id, first, req.items)
         } catch (e: EngineException) {
@@ -76,13 +76,13 @@ abstract class LlmEngine(
                     LlmContract.retryUserMessage(LlmContract.userPayload(missing, read), read.isNotEmpty()),
                     montage, crops.filter { (label, _) -> label.removePrefix("Item ").toIntOrNull() in missingIds },
                 ))
-                val rest = LlmContract.parse(id, complete(key, system, again, LlmContract.outputBudget(missing.size)), missing)
+                val rest = LlmContract.parse(id, complete(key, system, again, LlmContract.outputBudget(missing.size), req.model), missing)
                     .associateBy { it.i }
                 req.items.map { kept[it.i] ?: rest.getValue(it.i) }
             } else {
                 turns += Turn("assistant", first)
                 turns += Turn("user", LlmContract.repairPrompt())
-                LlmContract.parse(id, complete(key, system, turns, budget), req.items)
+                LlmContract.parse(id, complete(key, system, turns, budget, req.model), req.items)
             }
         }
     }

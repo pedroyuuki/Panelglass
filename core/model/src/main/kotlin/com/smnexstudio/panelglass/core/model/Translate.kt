@@ -21,7 +21,16 @@ data class TranslateConfig(
     val contextMode: ContextMode = ContextMode.BATCHED,
     /** The user's notes for the AI engines: Settings' notes until the pipeline adds the series' ([TranslationNotes]). */
     val notes: String = "",
+    /** The model the engine calls: the site's own or the global one; null for engines without a model ([EngineId.hasModel]). */
+    val model: String? = null,
 )
+
+/**
+ * This config on engine [id], with the model that goes with it: [siteModel] when it is usable (not blank, not
+ * retired), else the global model of [id]; null when [id] has no model. Engine and model change together.
+ */
+fun TranslateConfig.withEngine(id: EngineId, settings: Settings, siteModel: String? = null): TranslateConfig =
+    copy(engineId = id, model = settings.resolveModel(id, siteModel))
 
 /** Where the pipeline gets its pixels: a platform bitmap (the reader's viewport snapshot) the pipeline module unwraps. */
 sealed class ImageSource {
@@ -98,10 +107,12 @@ class TranslateRequest(
      * page text they are followed. Machine translation (ML Kit) has no prompt and ignores them.
      */
     val notes: String = "",
+    /** The model to call, for engines with one; null is the global model of the engine ([Settings.modelFor]). */
+    val model: String? = null,
 ) {
     /** Subset request for retries/fallbacks. The montage is dropped: its cell numbering would no longer match. */
     fun withItems(subset: List<RegionItem>): TranslateRequest {
         val ids = subset.map { it.i }.toSet()
-        return TranslateRequest(subset, src, tgt, glossary, priorContext, null, emptyList(), readImages.filterKeys { it in ids }, notes)
+        return TranslateRequest(subset, src, tgt, glossary, priorContext, null, emptyList(), readImages.filterKeys { it in ids }, notes, model)
     }
 }

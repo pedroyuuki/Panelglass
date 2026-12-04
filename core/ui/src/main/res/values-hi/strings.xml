@@ -19,10 +19,12 @@
     <string name="cd_dismiss">बंद करें</string>
     <string name="cd_remove">हटाएं</string>
     <string name="cd_logo">Panelglass लोगो</string>
-    <string name="cd_pin">पिन करें</string>
-    <string name="cd_unpin">अनपिन करें</string>
+    <string name="cd_favorite">पसंदीदा में जोड़ें</string>
+    <string name="cd_unfavorite">पसंदीदा से हटाएँ</string>
+    <string name="cd_site_settings">सेटिंग</string>
 
     <string name="nav_sites">साइटें</string>
+    <string name="nav_favorites">पसंदीदा</string>
     <string name="nav_history">इतिहास</string>
     <string name="nav_settings">सेटिंग</string>
 
@@ -45,7 +47,6 @@
 
     <string name="library_subtitle">आपकी पढ़ने की सूची</string>
     <string name="library_search">साइटें खोजें या URL डालें</string>
-    <string name="library_pinned">पिन की गई</string>
     <string name="library_all_sites">सभी साइटें</string>
     <string name="library_add_site_row">+ साइट जोड़ें</string>
     <string name="library_empty">अभी कोई साइट नहीं है। आप जो कॉमिक साइटें पढ़ते हैं उन्हें जोड़ें; Panelglass कभी भी डिफ़ॉल्ट सूची के साथ नहीं आता।</string>
@@ -53,16 +54,23 @@
     <string name="site_url">URL</string>
     <string name="site_name">नाम</string>
     <string name="site_name_optional">नाम (ज़रूरी नहीं)</string>
-    <string name="site_read_in">इस भाषा में पढ़ें</string>
-    <string name="site_read">पढ़ें</string>
-    <string name="site_pin_to_top">सबसे ऊपर पिन करें</string>
+    <string name="site_favorite">पसंदीदा</string>
+    <string name="site_engine">इंजन</string>
+    <string name="site_model">मॉडल</string>
+    <string name="site_default_value">डिफ़ॉल्ट (%1$s)</string>
+    <string name="site_engine_needs_key">सेटिंग में कुंजी सेट करें</string>
+    <string name="site_settings">साइट सेटिंग</string>
+    <string name="site_restart">शुरुआत से फिर पढ़ें</string>
+    <string name="site_last_read">%1$s · %2$s</string>
 
     <string name="history_title">इतिहास</string>
     <string name="history_empty">आपके पढ़े गए पेज यहां दिखेंगे।</string>
+    <string name="favorites_empty">किसी साइट के ⭐ पर टैप करें, वह यहाँ दिखाई देगी।</string>
 
     <string name="reader_adblock_on">विज्ञापन ब्लॉक करना चालू है</string>
     <string name="reader_adblock_off">विज्ञापन ब्लॉक करना बंद है</string>
     <string name="reader_reload">फिर से लोड करें</string>
+    <string name="reader_resumed">जहाँ छोड़ा था वहीं से जारी</string>
     <string name="reader_adblock_turn_off">यहां विज्ञापन ब्लॉक करना बंद करें</string>
     <string name="reader_adblock_turn_on">यहां विज्ञापन ब्लॉक करना चालू करें</string>
     <string name="reader_retranslate">फिर से अनुवाद करें</string>
@@ -78,6 +86,9 @@
     </plurals>
     <string name="reader_start">शुरू करें</string>
     <string name="reader_stop">रोकें</string>
+    <string name="reader_hide_bars">बार छिपाएँ</string>
+    <string name="reader_show_bars">बार दिखाएँ</string>
+    <string name="reader_show_bars_error">बार दिखाएँ (एक त्रुटि है)</string>
     <string name="reader_screen_translated">स्क्रीन का अनुवाद हो गया</string>
     <string name="reader_capture_failed">पेज कैप्चर नहीं किया जा सका</string>
 
@@ -146,6 +157,10 @@
     <string name="settings_translation_model">अनुवाद मॉडल</string>
     <string name="settings_try">अनुवाद आज़माएं</string>
     <string name="settings_theme">थीम</string>
+    <string name="settings_mode">मोड</string>
+    <string name="mode_light">लाइट</string>
+    <string name="mode_dark">डार्क</string>
+    <string name="mode_system">फ़ोन के अनुसार</string>
     <string name="settings_fonts">फ़ॉन्ट</string>
     <string name="settings_models">मॉडल</string>
     <string name="settings_keys_note">कुंजियां इस डिवाइस पर एन्क्रिप्ट की जाती हैं और सिर्फ़ आपकी चुनी हुई सेवा देने वाली कंपनी को भेजी जाती हैं।</string>
@@ -826,4 +841,22 @@
     <string name="error_secure">%1$s से सुरक्षित कनेक्शन नहीं बन सका</string>
     <string name="error_model_not_found">%1$s आपकी कुंजी के लिए यह मॉडल उपलब्ध नहीं कराता; दूसरा चुनें</string>
     <string name="action_try_model">%1$s आज़माएं</string>
+    <string name="folder_new">+ नया फ़ोल्डर</string>
+    <string name="folder_name">फ़ोल्डर का नाम</string>
+    <string name="folder_rename">नाम बदलें</string>
+    <string name="folder_delete">फ़ोल्डर हटाएँ</string>
+    <string name="folder_delete_body">साइटें मुख्य सूची में वापस आ जाएँगी।</string>
+    <plurals name="folder_count">
+        <item quantity="one">%d साइट</item>
+        <item quantity="other">%d साइटें</item>
+    </plurals>
+    <string name="folder_none">कोई नहीं</string>
+    <string name="folder_remove_drop">फ़ोल्डर से निकालें</string>
+    <string name="fab_new_folder">नया फ़ोल्डर</string>
+    <string name="fab_add_site">साइट जोड़ें</string>
+    <string name="cd_fab_add">जोड़ें</string>
+    <string name="cd_fab_close">मेन्यू बंद करें</string>
+    <string name="folder_empty">यह फ़ोल्डर खाली है। साइटें यहाँ खींचें या + दबाएँ।</string>
+    <string name="folder_name_taken">इस नाम का फ़ोल्डर पहले से मौजूद है</string>
+    <string name="site_folder">फ़ोल्डर</string>
 </resources>

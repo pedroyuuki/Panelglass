@@ -19,10 +19,12 @@
     <string name="cd_dismiss">Закрыть</string>
     <string name="cd_remove">Удалить</string>
     <string name="cd_logo">Логотип Panelglass</string>
-    <string name="cd_pin">Закрепить</string>
-    <string name="cd_unpin">Открепить</string>
+    <string name="cd_favorite">Добавить в избранное</string>
+    <string name="cd_unfavorite">Убрать из избранного</string>
+    <string name="cd_site_settings">Настройки</string>
 
     <string name="nav_sites">Сайты</string>
+    <string name="nav_favorites">Избранное</string>
     <string name="nav_history">История</string>
     <string name="nav_settings">Настройки</string>
 
@@ -45,7 +47,6 @@
 
     <string name="library_subtitle">Ваш список для чтения</string>
     <string name="library_search">Поиск сайтов или ввод URL</string>
-    <string name="library_pinned">Закреплённые</string>
     <string name="library_all_sites">Все сайты</string>
     <string name="library_add_site_row">+ Добавить сайт</string>
     <string name="library_empty">Сайтов пока нет. Добавьте сайты с комиксами, которые вы читаете: Panelglass не поставляется со списком по умолчанию.</string>
@@ -53,16 +54,23 @@
     <string name="site_url">URL</string>
     <string name="site_name">Название</string>
     <string name="site_name_optional">Название (необязательно)</string>
-    <string name="site_read_in">Читать на языке</string>
-    <string name="site_read">Читать</string>
-    <string name="site_pin_to_top">Закрепить вверху</string>
+    <string name="site_favorite">Избранное</string>
+    <string name="site_engine">Движок</string>
+    <string name="site_model">Модель</string>
+    <string name="site_default_value">По умолчанию (%1$s)</string>
+    <string name="site_engine_needs_key">Укажите ключ в настройках</string>
+    <string name="site_settings">Настройки сайта</string>
+    <string name="site_restart">Начать сначала</string>
+    <string name="site_last_read">%1$s · %2$s</string>
 
     <string name="history_title">История</string>
     <string name="history_empty">Здесь появятся прочитанные страницы.</string>
+    <string name="favorites_empty">Нажмите ⭐ у сайта, и он появится здесь.</string>
 
     <string name="reader_adblock_on">Блокировка рекламы включена</string>
     <string name="reader_adblock_off">Блокировка рекламы выключена</string>
     <string name="reader_reload">Перезагрузить</string>
+    <string name="reader_resumed">Продолжаем с того места, где вы остановились</string>
     <string name="reader_adblock_turn_off">Выключить блокировку рекламы здесь</string>
     <string name="reader_adblock_turn_on">Включить блокировку рекламы здесь</string>
     <string name="reader_retranslate">Перевести заново</string>
@@ -82,6 +90,9 @@
     </plurals>
     <string name="reader_start">Начать</string>
     <string name="reader_stop">Остановить</string>
+    <string name="reader_hide_bars">Скрыть панели</string>
+    <string name="reader_show_bars">Показать панели</string>
+    <string name="reader_show_bars_error">Показать панели (есть ошибка)</string>
     <string name="reader_screen_translated">Экран переведён</string>
     <string name="reader_capture_failed">Не удалось захватить страницу</string>
 
@@ -154,6 +165,10 @@
     <string name="settings_translation_model">Модель перевода</string>
     <string name="settings_try">Попробовать перевод</string>
     <string name="settings_theme">Тема</string>
+    <string name="settings_mode">Режим</string>
+    <string name="mode_light">Светлый</string>
+    <string name="mode_dark">Тёмный</string>
+    <string name="mode_system">Как на телефоне</string>
     <string name="settings_fonts">Шрифты</string>
     <string name="settings_models">Модели</string>
     <string name="settings_keys_note">Ключи хранятся на этом устройстве в зашифрованном виде и передаются только выбранному вами поставщику.</string>
@@ -858,4 +873,24 @@
     <string name="error_secure">Не удалось установить защищённое соединение с %1$s</string>
     <string name="error_model_not_found">%1$s не предоставляет эту модель для вашего ключа; выберите другую</string>
     <string name="action_try_model">Попробовать %1$s</string>
+    <string name="folder_new">+ Новая папка</string>
+    <string name="folder_name">Название папки</string>
+    <string name="folder_rename">Переименовать</string>
+    <string name="folder_delete">Удалить папку</string>
+    <string name="folder_delete_body">Сайты вернутся в основной список.</string>
+    <plurals name="folder_count">
+        <item quantity="one">%d сайт</item>
+        <item quantity="few">%d сайта</item>
+        <item quantity="many">%d сайтов</item>
+        <item quantity="other">%d сайта</item>
+    </plurals>
+    <string name="folder_none">Нет</string>
+    <string name="folder_remove_drop">Убрать из папки</string>
+    <string name="fab_new_folder">Новая папка</string>
+    <string name="fab_add_site">Добавить сайт</string>
+    <string name="cd_fab_add">Добавить</string>
+    <string name="cd_fab_close">Закрыть меню</string>
+    <string name="folder_empty">Эта папка пуста. Перетащите сюда сайты или нажмите +.</string>
+    <string name="folder_name_taken">Папка с таким названием уже существует</string>
+    <string name="site_folder">Папка</string>
 </resources>

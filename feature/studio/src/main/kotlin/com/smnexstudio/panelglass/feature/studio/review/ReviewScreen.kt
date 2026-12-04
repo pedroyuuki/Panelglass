@@ -725,7 +725,7 @@ private fun PageCell(p: StudioPage, i: Int, current: Boolean, file: (StudioPage)
             if (p.reviewed) Box(
                 Modifier.align(Alignment.TopEnd).padding(3.dp).size(16.dp).clip(CircleShape).background(Tokens.Yellow),
                 contentAlignment = Alignment.Center,
-            ) { Icon(Icons.Filled.Check, null, tint = Tokens.Ink, modifier = Modifier.size(11.dp)) }
+            ) { Icon(Icons.Filled.Check, null, tint = Tokens.OnYellow, modifier = Modifier.size(11.dp)) }
         }
         Text("${i + 1}", fontFamily = Jakarta, fontWeight = FontWeight.W700, fontSize = 11.sp, color = Tokens.Ink, modifier = Modifier.padding(top = 2.dp))
     }

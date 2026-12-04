@@ -505,7 +505,7 @@ private fun ChoiceOption(title: String, note: String, icon: ImageVector, on: Boo
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Box(Modifier.size(42.dp).clip(RoundedCornerShape(12.dp)).background(if (on) Tokens.Yellow else Tokens.Ink.copy(alpha = 0.06f)), contentAlignment = Alignment.Center) {
-            Icon(icon, contentDescription = null, tint = Tokens.Ink, modifier = Modifier.size(20.dp))
+            Icon(icon, contentDescription = null, tint = if (on) Tokens.OnYellow else Tokens.Ink, modifier = Modifier.size(20.dp))
         }
         Spacer(Modifier.width(12.dp))
         Column(Modifier.weight(1f)) {
@@ -661,9 +661,9 @@ private fun NextPill(text: String, enabled: Boolean = true, onClick: () -> Unit)
         Modifier.height(48.dp).clip(shape).background(if (enabled) Tokens.Yellow else Tokens.Border).clickable(enabled = enabled, onClick = onClick).padding(horizontal = 22.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Text(text.uppercase(), fontFamily = Jakarta, fontWeight = FontWeight.W800, fontSize = 14.sp, letterSpacing = 1.4.sp, color = if (enabled) Tokens.Ink else Tokens.InkFaint)
+        Text(text.uppercase(), fontFamily = Jakarta, fontWeight = FontWeight.W800, fontSize = 14.sp, letterSpacing = 1.4.sp, color = if (enabled) Tokens.OnYellow else Tokens.InkFaint)
         Spacer(Modifier.width(8.dp))
-        Icon(Icons.AutoMirrored.Filled.ArrowForward, contentDescription = null, tint = if (enabled) Tokens.Ink else Tokens.InkFaint, modifier = Modifier.size(16.dp))
+        Icon(Icons.AutoMirrored.Filled.ArrowForward, contentDescription = null, tint = if (enabled) Tokens.OnYellow else Tokens.InkFaint, modifier = Modifier.size(16.dp))
     }
 }
 
@@ -717,7 +717,7 @@ private fun ColumnScope.Progress(vm: ExportViewModel, run: ExportRun, onBack: ()
                         if (done == null && i == run.chapter && run.pages > 0) ProgressBar(run.page.toFloat() / run.pages, Modifier.padding(top = 6.dp))
                     }
                     if (done != null) Box(Modifier.size(22.dp).clip(CircleShape).background(Tokens.Yellow), contentAlignment = Alignment.Center) {
-                        Icon(Icons.Filled.Check, contentDescription = null, tint = Tokens.Ink, modifier = Modifier.size(14.dp))
+                        Icon(Icons.Filled.Check, contentDescription = null, tint = Tokens.OnYellow, modifier = Modifier.size(14.dp))
                     }
                 }
             }
@@ -751,7 +751,7 @@ private fun ColumnScope.Finished(vm: ExportViewModel, run: ExportRun, onDone: ()
                 Box(
                     Modifier.size(72.dp).clip(CircleShape).background(if (ok) Tokens.Yellow else Tokens.Error.copy(alpha = 0.12f)),
                     contentAlignment = Alignment.Center,
-                ) { Icon(if (ok) Icons.Filled.Check else Icons.Outlined.Info, contentDescription = null, tint = if (ok) Tokens.Ink else Tokens.Error, modifier = Modifier.size(36.dp)) }
+                ) { Icon(if (ok) Icons.Filled.Check else Icons.Outlined.Info, contentDescription = null, tint = if (ok) Tokens.OnYellow else Tokens.Error, modifier = Modifier.size(36.dp)) }
                 Spacer(Modifier.height(12.dp))
                 Text(
                     when (run.phase) {

@@ -19,10 +19,12 @@
     <string name="cd_dismiss">Schließen</string>
     <string name="cd_remove">Entfernen</string>
     <string name="cd_logo">Panelglass-Logo</string>
-    <string name="cd_pin">Anheften</string>
-    <string name="cd_unpin">Loslösen</string>
+    <string name="cd_favorite">Zu Favoriten hinzufügen</string>
+    <string name="cd_unfavorite">Aus Favoriten entfernen</string>
+    <string name="cd_site_settings">Einstellungen</string>
 
     <string name="nav_sites">Websites</string>
+    <string name="nav_favorites">Favoriten</string>
     <string name="nav_history">Verlauf</string>
     <string name="nav_settings">Einstellungen</string>
 
@@ -45,7 +47,6 @@
 
     <string name="library_subtitle">Deine Leseliste</string>
     <string name="library_search">Websites suchen oder URL eingeben</string>
-    <string name="library_pinned">Angeheftet</string>
     <string name="library_all_sites">Alle Websites</string>
     <string name="library_add_site_row">+ Website hinzufügen</string>
     <string name="library_empty">Noch keine Websites. Füge die Comic-Websites hinzu, die du liest – Panelglass liefert nie eine Standardliste mit.</string>
@@ -53,16 +54,23 @@
     <string name="site_url">URL</string>
     <string name="site_name">Name</string>
     <string name="site_name_optional">Name (optional)</string>
-    <string name="site_read_in">Lesen auf</string>
-    <string name="site_read">Lesen</string>
-    <string name="site_pin_to_top">Oben anheften</string>
+    <string name="site_favorite">Favorit</string>
+    <string name="site_engine">Engine</string>
+    <string name="site_model">Modell</string>
+    <string name="site_default_value">Standard (%1$s)</string>
+    <string name="site_engine_needs_key">Schlüssel in den Einstellungen hinterlegen</string>
+    <string name="site_settings">Website-Einstellungen</string>
+    <string name="site_restart">Von vorn beginnen</string>
+    <string name="site_last_read">%1$s · %2$s</string>
 
     <string name="history_title">Verlauf</string>
     <string name="history_empty">Gelesene Seiten erscheinen hier.</string>
+    <string name="favorites_empty">Tippe bei einer Website auf das ⭐, damit sie hier erscheint.</string>
 
     <string name="reader_adblock_on">Werbeblocker an</string>
     <string name="reader_adblock_off">Werbeblocker aus</string>
     <string name="reader_reload">Neu laden</string>
+    <string name="reader_resumed">Weiter dort, wo du aufgehört hast</string>
     <string name="reader_adblock_turn_off">Werbeblocker hier ausschalten</string>
     <string name="reader_adblock_turn_on">Werbeblocker hier einschalten</string>
     <string name="reader_retranslate">Neu übersetzen</string>
@@ -78,6 +86,9 @@
     </plurals>
     <string name="reader_start">Starten</string>
     <string name="reader_stop">Stoppen</string>
+    <string name="reader_hide_bars">Leisten ausblenden</string>
+    <string name="reader_show_bars">Leisten einblenden</string>
+    <string name="reader_show_bars_error">Leisten einblenden (es gibt einen Fehler)</string>
     <string name="reader_screen_translated">Bildschirm übersetzt</string>
     <string name="reader_capture_failed">Seite konnte nicht erfasst werden</string>
 
@@ -146,6 +157,10 @@
     <string name="settings_translation_model">Übersetzungsmodell</string>
     <string name="settings_try">Übersetzung ausprobieren</string>
     <string name="settings_theme">Design</string>
+    <string name="settings_mode">Modus</string>
+    <string name="mode_light">Hell</string>
+    <string name="mode_dark">Dunkel</string>
+    <string name="mode_system">Wie das Telefon</string>
     <string name="settings_fonts">Schriften</string>
     <string name="settings_models">Modelle</string>
     <string name="settings_keys_note">Schlüssel werden verschlüsselt auf diesem Gerät gespeichert und nur an den gewählten Anbieter gesendet.</string>
@@ -826,4 +841,22 @@
     <string name="error_secure">Sichere Verbindung zu %1$s nicht möglich</string>
     <string name="error_model_not_found">%1$s bietet dieses Modell für deinen Schlüssel nicht an; wähle ein anderes</string>
     <string name="action_try_model">%1$s versuchen</string>
+    <string name="folder_new">+ Neuer Ordner</string>
+    <string name="folder_name">Ordnername</string>
+    <string name="folder_rename">Umbenennen</string>
+    <string name="folder_delete">Ordner löschen</string>
+    <string name="folder_delete_body">Die Websites kommen zurück in die Hauptliste.</string>
+    <plurals name="folder_count">
+        <item quantity="one">%d Website</item>
+        <item quantity="other">%d Websites</item>
+    </plurals>
+    <string name="folder_none">Keiner</string>
+    <string name="folder_remove_drop">Aus dem Ordner nehmen</string>
+    <string name="fab_new_folder">Neuer Ordner</string>
+    <string name="fab_add_site">Website hinzufügen</string>
+    <string name="cd_fab_add">Hinzufügen</string>
+    <string name="cd_fab_close">Menü schließen</string>
+    <string name="folder_empty">Dieser Ordner ist leer. Ziehe Websites hierher oder tippe auf +.</string>
+    <string name="folder_name_taken">Ein Ordner mit diesem Namen existiert bereits</string>
+    <string name="site_folder">Ordner</string>
 </resources>

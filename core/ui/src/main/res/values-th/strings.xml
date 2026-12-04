@@ -19,10 +19,12 @@
     <string name="cd_dismiss">ปิด</string>
     <string name="cd_remove">นำออก</string>
     <string name="cd_logo">โลโก้ Panelglass</string>
-    <string name="cd_pin">ปักหมุด</string>
-    <string name="cd_unpin">เลิกปักหมุด</string>
+    <string name="cd_favorite">เพิ่มในรายการโปรด</string>
+    <string name="cd_unfavorite">ลบออกจากรายการโปรด</string>
+    <string name="cd_site_settings">การตั้งค่า</string>
 
     <string name="nav_sites">เว็บไซต์</string>
+    <string name="nav_favorites">รายการโปรด</string>
     <string name="nav_history">ประวัติ</string>
     <string name="nav_settings">การตั้งค่า</string>
 
@@ -45,7 +47,6 @@
 
     <string name="library_subtitle">รายการอ่านของคุณ</string>
     <string name="library_search">ค้นหาเว็บไซต์หรือป้อน URL</string>
-    <string name="library_pinned">ปักหมุดไว้</string>
     <string name="library_all_sites">เว็บไซต์ทั้งหมด</string>
     <string name="library_add_site_row">+ เพิ่มเว็บไซต์</string>
     <string name="library_empty">ยังไม่มีเว็บไซต์ เพิ่มเว็บการ์ตูนที่คุณอ่าน Panelglass ไม่มีรายการเว็บไซต์เริ่มต้นให้</string>
@@ -53,16 +54,23 @@
     <string name="site_url">URL</string>
     <string name="site_name">ชื่อ</string>
     <string name="site_name_optional">ชื่อ (ไม่บังคับ)</string>
-    <string name="site_read_in">อ่านเป็นภาษา</string>
-    <string name="site_read">อ่าน</string>
-    <string name="site_pin_to_top">ปักหมุดไว้ด้านบน</string>
+    <string name="site_favorite">รายการโปรด</string>
+    <string name="site_engine">เอนจิน</string>
+    <string name="site_model">โมเดล</string>
+    <string name="site_default_value">ค่าเริ่มต้น (%1$s)</string>
+    <string name="site_engine_needs_key">ตั้งค่าคีย์ในการตั้งค่า</string>
+    <string name="site_settings">การตั้งค่าเว็บไซต์</string>
+    <string name="site_restart">เริ่มอ่านใหม่ตั้งแต่ต้น</string>
+    <string name="site_last_read">%1$s · %2$s</string>
 
     <string name="history_title">ประวัติ</string>
     <string name="history_empty">หน้าที่คุณอ่านจะแสดงที่นี่</string>
+    <string name="favorites_empty">แตะ ⭐ ของเว็บไซต์เพื่อให้แสดงที่นี่</string>
 
     <string name="reader_adblock_on">เปิดการบล็อกโฆษณาอยู่</string>
     <string name="reader_adblock_off">ปิดการบล็อกโฆษณาอยู่</string>
     <string name="reader_reload">โหลดซ้ำ</string>
+    <string name="reader_resumed">อ่านต่อจากที่ค้างไว้</string>
     <string name="reader_adblock_turn_off">ปิดการบล็อกโฆษณาในเว็บนี้</string>
     <string name="reader_adblock_turn_on">เปิดการบล็อกโฆษณาในเว็บนี้</string>
     <string name="reader_retranslate">แปลใหม่</string>
@@ -76,6 +84,9 @@
     </plurals>
     <string name="reader_start">เริ่ม</string>
     <string name="reader_stop">หยุด</string>
+    <string name="reader_hide_bars">ซ่อนแถบ</string>
+    <string name="reader_show_bars">แสดงแถบ</string>
+    <string name="reader_show_bars_error">แสดงแถบ (มีข้อผิดพลาด)</string>
     <string name="reader_screen_translated">แปลหน้าจอแล้ว</string>
     <string name="reader_capture_failed">จับภาพหน้าเว็บไม่ได้</string>
 
@@ -142,6 +153,10 @@
     <string name="settings_translation_model">โมเดลการแปล</string>
     <string name="settings_try">ลองแปล</string>
     <string name="settings_theme">ธีม</string>
+    <string name="settings_mode">โหมด</string>
+    <string name="mode_light">สว่าง</string>
+    <string name="mode_dark">มืด</string>
+    <string name="mode_system">ตามโทรศัพท์</string>
     <string name="settings_fonts">แบบอักษร</string>
     <string name="settings_models">โมเดล</string>
     <string name="settings_keys_note">คีย์จะถูกเข้ารหัสไว้ในอุปกรณ์นี้ และจะส่งไปยังผู้ให้บริการที่คุณเลือกเท่านั้น</string>
@@ -810,4 +825,21 @@
     <string name="error_secure">สร้างการเชื่อมต่อที่ปลอดภัยกับ %1$s ไม่ได้</string>
     <string name="error_model_not_found">%1$s ไม่มีโมเดลนี้สำหรับคีย์ของคุณ โปรดเลือกโมเดลอื่น</string>
     <string name="action_try_model">ลอง %1$s</string>
+    <string name="folder_new">+ โฟลเดอร์ใหม่</string>
+    <string name="folder_name">ชื่อโฟลเดอร์</string>
+    <string name="folder_rename">เปลี่ยนชื่อ</string>
+    <string name="folder_delete">ลบโฟลเดอร์</string>
+    <string name="folder_delete_body">เว็บไซต์จะกลับไปอยู่ในรายการหลัก</string>
+    <plurals name="folder_count">
+        <item quantity="other">%d เว็บไซต์</item>
+    </plurals>
+    <string name="folder_none">ไม่มี</string>
+    <string name="folder_remove_drop">นำออกจากโฟลเดอร์</string>
+    <string name="fab_new_folder">โฟลเดอร์ใหม่</string>
+    <string name="fab_add_site">เพิ่มเว็บไซต์</string>
+    <string name="cd_fab_add">เพิ่ม</string>
+    <string name="cd_fab_close">ปิดเมนู</string>
+    <string name="folder_empty">โฟลเดอร์นี้ว่างอยู่ ลากเว็บไซต์มาที่นี่หรือแตะ +</string>
+    <string name="folder_name_taken">มีโฟลเดอร์ชื่อนี้อยู่แล้ว</string>
+    <string name="site_folder">โฟลเดอร์</string>
 </resources>

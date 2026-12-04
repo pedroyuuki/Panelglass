@@ -1,5 +1,6 @@
 package com.smnexstudio.panelglass.core.model
 
+import androidx.room.ColumnInfo
 import androidx.room.Entity
 import androidx.room.PrimaryKey
 import kotlinx.serialization.Serializable
@@ -12,15 +13,27 @@ data class Site(
     val name: String,
     val url: String,
     val iconUrl: String? = null,
-    val pinned: Boolean = false,
+    @ColumnInfo(name = "pinned") val favorite: Boolean = false,
     val sortOrder: Int = 0,
     val sourceLang: Lang? = null,
     val targetLang: Lang? = null,
     val engineId: EngineId? = null,
     val adBlockEnabled: Boolean = true,
     val autoTranslate: Boolean = false,
+    /** The model of [engineId] this site uses; null inherits the global one. */
+    val model: String? = null,
+    val folderId: Long? = null,
+    val lastUrl: String? = null,
+    val lastTitle: String? = null,
+    val lastReadAt: Long? = null,
+    val lastAnchorKey: String? = null,
+    val lastAnchorOffset: Float? = null,
+    val lastScrollFraction: Float? = null,
 ) {
     val host: String get() = hostOf(url)
+
+    /** Whether the user has read something here, so the library can offer to continue. */
+    val hasProgress: Boolean get() = lastUrl != null
 
     companion object {
         fun hostOf(url: String): String {
@@ -42,9 +55,9 @@ data class Site(
             val path = dirOf(url)
             val owners = onHost.filter { path.startsWith(dirOf(it.url)) }
             return if (owners.isNotEmpty()) {
-                owners.maxWith(compareBy<Site>({ dirOf(it.url).length }, { it.host.length }, { it.pinned }, { -it.id }))
+                owners.maxWith(compareBy<Site>({ dirOf(it.url).length }, { it.host.length }, { it.favorite }, { -it.id }))
             } else {
-                onHost.maxWith(compareBy<Site>({ it.host.length }, { -dirOf(it.url).length }, { it.pinned }, { -it.id }))
+                onHost.maxWith(compareBy<Site>({ it.host.length }, { -dirOf(it.url).length }, { it.favorite }, { -it.id }))
             }
         }
 
@@ -74,6 +87,25 @@ data class Site(
         }
     }
 }
+
+/** A user folder that groups sites in the library. Deleting one moves its sites back to the root. */
+@Entity(tableName = "folders")
+data class Folder(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val name: String,
+    val sortOrder: Int = 0,
+    val createdAt: Long = 0,
+)
+
+/** Where the user stopped reading a site: the page, and the image at the top of the viewport with its offset. */
+data class ReadingSpot(
+    val url: String,
+    val title: String,
+    val readAt: Long,
+    val anchorKey: String?,
+    val anchorOffset: Float?,
+    val scrollFraction: Float?,
+)
 
 @Entity(tableName = "sfx_cache")
 data class SfxCacheEntry(

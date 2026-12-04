@@ -48,6 +48,15 @@ class CustomOpenAiEngineTest {
     private val ok = """{"choices":[{"message":{"content":"[{\"i\":0,\"text\":\"Hello\"},{\"i\":1,\"text\":\"Thanks\"}]"}}]}"""
 
     @Test
+    fun theRequestsModelWinsOverTheGlobalOne() = runBlocking {
+        keys.set(EngineId.CUSTOM, "sk-custom")
+        server.enqueue(MockResponse().setBody(ok))
+        engine().translate(TranslateRequest(items, Lang.JA, Lang.EN, model = "site-model"))
+        val body = Json.parseToJsonElement(server.takeRequest().body.readUtf8()).jsonObject
+        assertEquals("site-model", body["model"]!!.jsonPrimitive.content)
+    }
+
+    @Test
     fun theUsersModelAndKeyAreSentToTheConfiguredServer() = runBlocking {
         keys.set(EngineId.CUSTOM, "sk-custom")
         server.enqueue(MockResponse().setBody(ok))
