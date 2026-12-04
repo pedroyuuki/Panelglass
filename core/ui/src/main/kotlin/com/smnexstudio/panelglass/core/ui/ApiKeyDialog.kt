@@ -306,7 +306,7 @@ private fun ProviderRow(selected: CustomProvider, onPick: (CustomProvider) -> Un
             ) {
                 Text(
                     if (p.isPreset) p.displayName else stringResource(R.string.key_provider_custom),
-                    fontFamily = Jakarta, fontWeight = if (on) FontWeight.W800 else FontWeight.W600, fontSize = 13.sp, color = Tokens.Ink,
+                    fontFamily = Jakarta, fontWeight = if (on) FontWeight.W800 else FontWeight.W600, fontSize = 13.sp, color = if (on) Tokens.OnYellow else Tokens.Ink,
                 )
             }
         }
